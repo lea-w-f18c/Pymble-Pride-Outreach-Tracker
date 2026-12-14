@@ -7,13 +7,15 @@ Do not enter real student names or hours until the school's IT or privacy team h
 
 ## Layout
 
-| Path | What it is |
-| --- | --- |
-| `public/index.html` | The app (served as static assets) |
-| `src/index.js` | The API Worker (`/api/*`) |
-| `migrations/` | D1 schema, applied in order. Add `0002_*.sql` etc. for changes; never edit an applied one |
-| `wrangler.toml` | Worker, D1 (and future R2) config |
-| `.github/workflows/deploy.yml` | Deploys on every push to `main` |
+| Path                           | What it is                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| `public/index.html`            | The app (served as static assets)                                                         |
+| `src/index.js`                 | The API Worker (`/api/*`)                                                                 |
+| `migrations/`                  | D1 schema, applied in order. Add `0002_*.sql` etc. for changes; never edit an applied one |
+| `wrangler.toml`                | Worker, D1 (and future R2) config                                                         |
+| `test/`                        | Vitest tests, run inside the Workers runtime against a throwaway local D1 database        |
+| `.github/workflows/ci.yml`     | Typecheck, lint, formatting and tests on every pull request                               |
+| `.github/workflows/deploy.yml` | Runs the CI checks, then deploys, on every push to `main`                                 |
 
 ## One-time setup (owner's Cloudflare account)
 
@@ -35,6 +37,11 @@ are changed by editing the GitHub secret and re-running the workflow.
     npm run dev             # http://localhost:8787
 
 Put local codes in `.dev.vars` (git-ignored): `IMPACT_CODE=...` and `MENTOR_CODE=...`.
+
+Before pushing, run everything CI runs:
+
+    npm run check           # typecheck + lint + format check + tests
+    npm run format          # auto-format
 
 ## Notes
 

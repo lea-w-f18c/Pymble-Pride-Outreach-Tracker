@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+dist/
+package-lock.json
+migrations/
+public/index.html
+src/index.js
