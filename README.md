@@ -1,1 +1,46 @@
-# Pymble-Pride-Outreach-Tracker
+# Pymble Pride Outreach Tracker
+
+Outreach hours and activities tracker for Pymble Pride (FRC 6510) and Pymble Bees (FTC 23636).
+One Cloudflare Worker serves the app (`public/`) and its API (`src/index.js`), backed by a D1 database.
+
+Do not enter real student names or hours until the school's IT or privacy team has approved where they are stored.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `public/index.html` | The app (served as static assets) |
+| `src/index.js` | The API Worker (`/api/*`) |
+| `migrations/` | D1 schema, applied in order. Add `0002_*.sql` etc. for changes; never edit an applied one |
+| `wrangler.toml` | Worker, D1 (and future R2) config |
+| `.github/workflows/deploy.yml` | Deploys on every push to `main` |
+
+## One-time setup (owner's Cloudflare account)
+
+1. Create the database: `npx wrangler d1 create outreach-tracker`, then paste the `database_id` into `wrangler.toml`.
+2. Create an API token (Cloudflare dashboard > My Profile > API Tokens > Create Token) with account permissions
+   **Workers Scripts: Edit** and **D1: Edit** (add **Workers R2 Storage: Edit** when R2 is enabled).
+3. In GitHub > Settings > Environments, create `production` and add:
+   - Variable `CLOUDFLARE_ACCOUNT_ID` (Cloudflare dashboard > Workers & Pages, right-hand side)
+   - Secrets `CLOUDFLARE_API_TOKEN`, `IMPACT_CODE`, `MENTOR_CODE`, and optionally `LOCATIONIQ_KEY`
+4. Push to `main` (or run the workflow manually). The app is at `https://pymble-outreach.<subdomain>.workers.dev`.
+
+The workflow applies new migrations, deploys, and sets the Worker secrets from the GitHub secrets, so the codes
+are changed by editing the GitHub secret and re-running the workflow.
+
+## Local development
+
+    npm install
+    npm run db:local        # create the local D1 database
+    npm run dev             # http://localhost:8787
+
+Put local codes in `.dev.vars` (git-ignored): `IMPACT_CODE=...` and `MENTOR_CODE=...`.
+
+## Notes
+
+- Hours are stored as minutes. Hours for a student on several teams count for each team, but once overall.
+- Removing a student also deletes their hours.
+- Evidence files are stored in D1 as base64 (about 1.4 MB limit each). R2 is stubbed in `wrangler.toml` for later.
+- Five wrong codes in ten minutes locks sign-in from that address for ten minutes.
+- Mentors can download CSVs from `/api/export/<name>.csv`. Statistics are available as SQL views (`v_team_stats`, `v_hours_by_month`, ...).
+- LocationIQ (map and place lookup): free plan needs a visible "Search by LocationIQ.com" link; treat the map key as public.

@@ -1,0 +1,32 @@
+name = "pymble-outreach"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Serves public/ (the app) and runs the Worker only for /api/* routes, so the
+# page and the API share one https://pymble-outreach.<subdomain>.workers.dev address.
+[assets]
+directory = "./public"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "outreach-tracker"
+# Run `npx wrangler d1 create outreach-tracker` once and paste the id here.
+# The id is not a secret, so it is fine to commit.
+database_id = "PASTE-DATABASE-ID-HERE"
+migrations_dir = "migrations"
+
+# Evidence uploads currently live in D1 as base64 (about 1.4 MB limit each).
+# When we move them to R2: create the bucket, uncomment this, and change
+# addEvidence / the /api/evidence/:id/file route in src/index.js to use env.EVIDENCE.
+# [[r2_buckets]]
+# binding = "EVIDENCE"
+# bucket_name = "outreach-evidence"
+
+[vars]
+# Only needed if the page is ever served from a different origin. Same-origin needs none.
+ALLOWED_ORIGIN = ""
+# LocationIQ data centre: us1 or eu1
+LOCATIONIQ_REGION = "us1"
+# Public map-tile key (sent to the browser). Optional.
+LOCATIONIQ_MAP_KEY = ""
