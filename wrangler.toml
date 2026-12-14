@@ -13,9 +13,9 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "outreach-tracker"
-# Run `npx wrangler d1 create outreach-tracker` once and paste the id here.
+# Created with `npx wrangler d1 create outreach-tracker`.
 # The id is not a secret, so it is fine to commit.
-database_id = "PASTE-DATABASE-ID-HERE"
+database_id = "f6392a0c-a4ca-4146-9452-4d29dffbcfd0"
 migrations_dir = "migrations"
 
 # Evidence uploads currently live in D1 as base64 (about 1.4 MB limit each).

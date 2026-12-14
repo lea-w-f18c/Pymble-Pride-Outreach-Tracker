@@ -28,7 +28,8 @@ Do not enter real student names or hours until the school's IT or privacy team h
 
 ## One-time setup (owner's Cloudflare account)
 
-1. Create the database: `npx wrangler d1 create outreach-tracker`, then paste the `database_id` into `wrangler.toml`.
+1. The D1 database `outreach-tracker` already exists (its id is in `wrangler.toml`). To start over in a new account:
+   `npx wrangler d1 create outreach-tracker`, then paste the new `database_id` into `wrangler.toml`.
 2. Create an API token (Cloudflare dashboard > My Profile > API Tokens > Create Token) with account permissions
    **Workers Scripts: Edit** and **D1: Edit** (add **Workers R2 Storage: Edit** when R2 is enabled).
 3. In GitHub > Settings > Environments, create `production` and add:
