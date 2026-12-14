@@ -38,13 +38,22 @@ jobs:
       # Builds the app and the Worker into dist/ (wrangler deploys what this produces).
       - run: npm run build
 
-      # Deploys the Worker + static app, and sets the Worker secrets from GitHub secrets.
-      # LOCATIONIQ_KEY (place lookup) is not set yet: add it here and as a GitHub secret to enable it.
+      # Deploys the Worker + static app. Secrets come after, so a setting can move between
+      # wrangler.toml [vars] and a secret without a name clash on the deployed Worker.
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Sets the Worker secrets from GitHub secrets.
+      # LOCATIONIQ_KEY (place lookup) is not set yet: add it here and as a GitHub secret to enable it.
+      - name: Set Worker secrets
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: deployments list
           secrets: |
             IMPACT_CODE
             MENTOR_CODE
