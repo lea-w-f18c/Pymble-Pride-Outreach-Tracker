@@ -1,0 +1,78 @@
+import { useState } from "preact/hooks";
+import { ActivitySelect, DurationPicker, TeamChecklist, TextField } from "../components/form";
+import { Card } from "../components/ui";
+import { client } from "../lib/client";
+import { useAction } from "../lib/hooks";
+import { rememberClaim } from "../lib/myClaims";
+import { publicActivities, publicTeams } from "../state/data";
+import { flash } from "../state/toast";
+
+/** Students log hours here without signing in. */
+export function ClaimView() {
+  const [activityId, setActivityId] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const [minutes, setMinutes] = useState(0);
+  const [teamIds, setTeamIds] = useState<number[]>([]);
+  const [note, setNote] = useState("");
+  const { run, busy } = useAction();
+
+  const chosenActivity = activityId ?? publicActivities.value[0]?.id ?? null;
+
+  const send = () =>
+    run(async () => {
+      if (minutes === 0) {
+        flash("Enter how long you spent.", true);
+        return;
+      }
+      if (chosenActivity === null) {
+        flash("Choose an activity.", true);
+        return;
+      }
+      const sent = await client.submitHours({
+        activity_id: chosenActivity,
+        name,
+        hours: minutes / 60,
+        team_ids: teamIds,
+        note,
+      });
+      rememberClaim({ id: sent.id, key: sent.key });
+      flash("Sent. A mentor will check it. You can see it under My hours.");
+      setName("");
+      setMinutes(0);
+      setTeamIds([]);
+      setNote("");
+    });
+
+  return (
+    <Card narrow>
+      <h2>Log my hours</h2>
+      <p class="mute">
+        Choose the activity, say how long you spent and which team or teams it counts for. A mentor
+        checks it before it counts. You can review and change your entries under My hours.
+      </p>
+      <ActivitySelect
+        activities={publicActivities.value}
+        value={chosenActivity}
+        onChange={setActivityId}
+      />
+      <TextField
+        label="Your full name"
+        autoComplete="name"
+        maxLength={80}
+        value={name}
+        onChange={setName}
+      />
+      <DurationPicker minutes={minutes} onChange={setMinutes} />
+      <TeamChecklist
+        label="Teams (tick every team it counts for)"
+        teams={publicTeams.value}
+        selected={teamIds}
+        onChange={setTeamIds}
+      />
+      <TextField label="Note (optional)" maxLength={200} value={note} onChange={setNote} />
+      <button class="p" disabled={busy} onClick={() => void send()}>
+        Send for approval
+      </button>
+    </Card>
+  );
+}

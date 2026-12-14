@@ -1,0 +1,95 @@
+import { exports } from "cloudflare:workers";
+import type { Role } from "../src/shared/constants";
+
+export const CODES = { impact: "test-impact-code", mentor: "test-mentor-code" } as const;
+
+interface Options {
+  method?: string;
+  token?: string;
+  body?: unknown;
+  form?: FormData;
+  /** Pretend to be this client address (rate limits are per address). */
+  ip?: string;
+}
+
+export interface Reply<T> {
+  status: number;
+  body: T;
+  headers: Headers;
+}
+
+/** Calls the Worker the way a browser would and parses a JSON reply. */
+export async function call<T = Record<string, unknown>>(
+  path: string,
+  options: Options = {},
+): Promise<Reply<T>> {
+  const headers = new Headers();
+  if (options.token) headers.set("Authorization", `Bearer ${options.token}`);
+  if (options.ip) headers.set("CF-Connecting-IP", options.ip);
+
+  let body: BodyInit | undefined;
+  if (options.form) {
+    body = options.form;
+  } else if (options.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    body = JSON.stringify(options.body);
+  }
+
+  const response = await exports.default.fetch(
+    new Request(`https://test.local${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      body,
+    }),
+  );
+  const type = response.headers.get("Content-Type") ?? "";
+  let parsed: unknown;
+  if (type.includes("json")) parsed = await response.json();
+  else if (type.startsWith("text/")) parsed = await response.text();
+  else parsed = await response.arrayBuffer(); // files: keep the bytes intact
+  return { status: response.status, headers: response.headers, body: parsed as T };
+}
+
+export async function signIn(role: Role): Promise<string> {
+  const reply = await call<{ token: string }>("/api/login", {
+    method: "POST",
+    body: { role, code: CODES[role] },
+  });
+  return reply.body.token;
+}
+
+export interface Session {
+  impact: string;
+  mentor: string;
+}
+
+export async function signInBoth(): Promise<Session> {
+  return { impact: await signIn("impact"), mentor: await signIn("mentor") };
+}
+
+/** Team ids seeded by the first migration. */
+export async function seededTeamIds(): Promise<{ pride: number; bees: number }> {
+  const teams = await call<{ id: number; number: string }[]>("/api/public/teams");
+  const id = (number: string) => teams.body.find((t) => t.number === number)?.id ?? 0;
+  return { pride: id("6510"), bees: id("23636") };
+}
+
+export async function createActivity(
+  token: string,
+  overrides: Record<string, unknown> = {},
+): Promise<number> {
+  const teams = await seededTeamIds();
+  const reply = await call<{ id: number }>("/api/activities", {
+    method: "POST",
+    token,
+    body: {
+      name: "Library robotics demo",
+      type: "Event",
+      date: "2026-12-01",
+      people_reached: 40,
+      team_ids: [teams.pride],
+      ...overrides,
+    },
+  });
+  return reply.body.id;
+}

@@ -1,0 +1,42 @@
+import path from "node:path";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig(async () => {
+  const migrations = await readD1Migrations(path.join(import.meta.dirname, "migrations"));
+
+  return {
+    test: {
+      projects: [
+        {
+          // The API: runs inside the Workers runtime against a throwaway local D1 database.
+          plugins: [
+            cloudflareTest({
+              wrangler: { configPath: "./wrangler.toml" },
+              miniflare: {
+                bindings: {
+                  TEST_MIGRATIONS: migrations,
+                  IMPACT_CODE: "test-impact-code",
+                  MENTOR_CODE: "test-mentor-code",
+                },
+              },
+            }),
+          ],
+          test: {
+            name: "worker",
+            setupFiles: ["./test/apply-migrations.ts"],
+            include: ["test/**/*.test.ts"],
+          },
+        },
+        {
+          // The app: components and helpers, in a simulated browser.
+          test: {
+            name: "web",
+            environment: "happy-dom",
+            include: ["web/**/*.test.{ts,tsx}"],
+          },
+        },
+      ],
+    },
+  };
+});

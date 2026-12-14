@@ -1,0 +1,34 @@
+name = "pymble-pride-outreach-tracker"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+# Required by the Vitest integration (it uses node:* modules in the test runtime).
+compatibility_flags = ["nodejs_compat"]
+
+# The Vite build supplies the static app (web/); the Worker only runs for /api/* routes, so the
+# page and the API share one https://pymble-pride-outreach-tracker.wijesuriyaleahara.workers.dev address.
+[assets]
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "outreach-tracker"
+# Created with `npx wrangler d1 create outreach-tracker`.
+# The id is not a secret, so it is fine to commit.
+database_id = "f6392a0c-a4ca-4146-9452-4d29dffbcfd0"
+migrations_dir = "migrations"
+
+# Evidence uploads currently live in D1 as base64 (about 1.4 MB limit each).
+# When we move them to R2: create the bucket, uncomment this, and change
+# addEvidence / the /api/evidence/:id/file route in src/index.js to use env.EVIDENCE.
+# [[r2_buckets]]
+# binding = "EVIDENCE"
+# bucket_name = "outreach-evidence"
+
+[vars]
+# Only needed if the page is ever served from a different origin. Same-origin needs none.
+ALLOWED_ORIGIN = ""
+# LocationIQ data centre: us1 or eu1
+LOCATIONIQ_REGION = "us1"
+# Public map-tile key (sent to the browser). Optional.
+LOCATIONIQ_MAP_KEY = ""
