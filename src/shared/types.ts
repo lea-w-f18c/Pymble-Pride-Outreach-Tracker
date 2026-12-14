@@ -152,3 +152,60 @@ export interface LoginResponse {
   role: Role;
   expires_at: number;
 }
+
+export interface ConfigResponse {
+  map_key: string | null;
+}
+
+export interface SubmitHoursResponse {
+  ok: true;
+  id: number;
+  key: string;
+}
+
+// ---------- request bodies, as the frontend sends them ----------
+
+export interface ActivityInput {
+  name: string;
+  type: string;
+  date: string;
+  people_reached?: number;
+  other_teams_helped?: number;
+  location_text?: string;
+  team_ids?: number[];
+  helped_team_ids?: number[];
+}
+
+export interface HoursInput {
+  activity_id: number;
+  hours: number;
+  team_ids: number[];
+  note?: string;
+}
+
+export interface SubmitHoursInput extends HoursInput {
+  name: string;
+}
+
+export interface EditHoursInput extends HoursInput {
+  key: string;
+}
+
+export interface OwnClaimKey {
+  id: number;
+  key: string;
+}
+
+export interface TeamInput {
+  program: Program;
+  number: string;
+  name: string;
+}
+
+export interface HelpedTeamInput extends TeamInput {
+  location_text?: string;
+  contact_email?: string;
+  notes?: string;
+}
+
+export type PlannerKind = "calendar" | "tasks" | "prints";

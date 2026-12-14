@@ -1,7 +1,7 @@
 # Pymble Pride Outreach Tracker
 
 Outreach hours and activities tracker for Pymble Pride (FRC 6510) and Pymble Bees (FTC 23636).
-One Cloudflare Worker serves the app (`public/`) and its API (`src/`, TypeScript + Hono), backed by a D1 database.
+One Cloudflare Worker serves the app (`web/`, Preact + Vite) and its API (`src/`, TypeScript + Hono), backed by a D1 database.
 
 Do not enter real student names or hours until the school's IT or privacy team has approved where they are stored.
 
@@ -9,7 +9,11 @@ Do not enter real student names or hours until the school's IT or privacy team h
 
 | Path                           | What it is                                                                                |
 | ------------------------------ | ----------------------------------------------------------------------------------------- |
-| `public/index.html`            | The app (served as static assets)                                                         |
+| `web/`                         | The app: `views/` (one per screen), `components/` (shared UI), `state/`, `lib/`           |
+| `web/components/`              | Shared pieces every screen reuses: form fields, team checklist, duration picker, tables   |
+| `web/lib/client.ts`            | Every API call the app makes, typed from `src/shared/types.ts`                            |
+| `web/styles/app.css`           | The stylesheet (light, dark and device themes)                                            |
+| `vite.config.ts`, `index.html` | Build: Vite builds the app and the Worker together                                        |
 | `src/index.ts`                 | The API Worker entry point; mounts the route modules under `/api`                         |
 | `src/routes/`                  | Thin HTTP handlers: parse the request, call a service, return JSON                        |
 | `src/services/`                | Business rules (sign-in and lock-out, hour claims and review, activities, geocoding)      |
@@ -39,9 +43,11 @@ are changed by editing the GitHub secret and re-running the workflow.
 
     npm install
     npm run db:local        # create the local D1 database
-    npm run dev             # http://localhost:8787
+    npm run dev             # app + API with hot reload, http://localhost:5173
 
 Put local codes in `.dev.vars` (git-ignored): `IMPACT_CODE=...` and `MENTOR_CODE=...`.
+
+`npm run build` makes the deployable output in `dist/`; `npm run preview` serves it locally.
 
 Before pushing, run everything CI runs:
 
