@@ -1,0 +1,14 @@
+name = "pymble-outreach-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "outreach-tracker"
+database_id = "PASTE-YOUR-DATABASE-ID-HERE"
+
+[vars]
+# The address of your GitHub Pages site (no trailing slash). Separate several with commas.
+ALLOWED_ORIGIN = "https://lea-w-f18c.github.io"
+# LocationIQ data centre: us1 or eu1
+LOCATIONIQ_REGION = "us1"
