@@ -1,11 +1,11 @@
-name = "pymble-outreach"
+name = "pymble-pride-outreach-tracker"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 # Required by the Vitest integration (it uses node:* modules in the test runtime).
 compatibility_flags = ["nodejs_compat"]
 
 # The Vite build supplies the static app (web/); the Worker only runs for /api/* routes, so the
-# page and the API share one https://pymble-outreach.<subdomain>.workers.dev address.
+# page and the API share one https://pymble-pride-outreach-tracker.wijesuriyaleahara.workers.dev address.
 [assets]
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
