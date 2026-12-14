@@ -34,7 +34,7 @@ Do not enter real student names or hours until the school's IT or privacy team h
    **Workers Scripts: Edit** and **D1: Edit** (add **Workers R2 Storage: Edit** when R2 is enabled).
 3. In GitHub > Settings > Environments, create `production` and add:
    - Variable `CLOUDFLARE_ACCOUNT_ID` (Cloudflare dashboard > Workers & Pages, right-hand side)
-   - Secrets `CLOUDFLARE_API_TOKEN`, `IMPACT_CODE`, `MENTOR_CODE`, and optionally `LOCATIONIQ_KEY`
+   - Secrets `CLOUDFLARE_API_TOKEN`, `IMPACT_CODE`, `MENTOR_CODE`, and optionally `LOCATIONIQ_KEY` (also list it under `secrets:` in `deploy.yml`)
 4. Push to `main` (or run the workflow manually). The app is at `https://pymble-pride-outreach-tracker.wijesuriyaleahara.workers.dev`.
 
 The workflow applies new migrations, deploys, and sets the Worker secrets from the GitHub secrets, so the codes
