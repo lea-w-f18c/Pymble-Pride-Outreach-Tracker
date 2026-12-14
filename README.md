@@ -1,7 +1,7 @@
 # Pymble Pride Outreach Tracker
 
 Outreach hours and activities tracker for Pymble Pride (FRC 6510) and Pymble Bees (FTC 23636).
-One Cloudflare Worker serves the app (`public/`) and its API (`src/index.js`), backed by a D1 database.
+One Cloudflare Worker serves the app (`public/`) and its API (`src/`, TypeScript + Hono), backed by a D1 database.
 
 Do not enter real student names or hours until the school's IT or privacy team has approved where they are stored.
 
@@ -10,7 +10,12 @@ Do not enter real student names or hours until the school's IT or privacy team h
 | Path                           | What it is                                                                                |
 | ------------------------------ | ----------------------------------------------------------------------------------------- |
 | `public/index.html`            | The app (served as static assets)                                                         |
-| `src/index.js`                 | The API Worker (`/api/*`)                                                                 |
+| `src/index.ts`                 | The API Worker entry point; mounts the route modules under `/api`                         |
+| `src/routes/`                  | Thin HTTP handlers: parse the request, call a service, return JSON                        |
+| `src/services/`                | Business rules (sign-in and lock-out, hour claims and review, activities, geocoding)      |
+| `src/db/`                      | All SQL, one module per area; the only code that touches D1                               |
+| `src/shared/`                  | Constants, Zod request schemas and response types, also imported by the frontend          |
+| `src/middleware/`, `src/lib/`  | Auth and CORS middleware; crypto, CSV and validation helpers                              |
 | `migrations/`                  | D1 schema, applied in order. Add `0002_*.sql` etc. for changes; never edit an applied one |
 | `wrangler.toml`                | Worker, D1 (and future R2) config                                                         |
 | `test/`                        | Vitest tests, run inside the Workers runtime against a throwaway local D1 database        |

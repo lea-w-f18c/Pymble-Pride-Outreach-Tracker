@@ -1,18 +1,15 @@
 import type { D1Migration } from "@cloudflare/vitest-plugin";
+import type { Bindings } from "../src/env";
+import type app from "../src/index";
 
 declare global {
   namespace Cloudflare {
-    interface Env {
-      DB: D1Database;
-      IMPACT_CODE: string;
-      MENTOR_CODE: string;
+    interface Env extends Bindings {
       TEST_MIGRATIONS: D1Migration[];
     }
-    // Lets `exports.default.fetch()` in tests be typed. Step 2 points this at the real src/index.ts.
+    // Types `exports.default.fetch()` in tests as the real app.
     interface GlobalProps {
-      mainModule: {
-        default: ExportedHandler<Env> & { fetch: NonNullable<ExportedHandler<Env>["fetch"]> };
-      };
+      mainModule: { default: typeof app };
     }
   }
 }

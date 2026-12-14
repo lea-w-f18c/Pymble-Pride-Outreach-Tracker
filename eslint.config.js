@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   // The legacy worker and page are replaced in later steps; they are not linted meanwhile.
-  { ignores: ["node_modules/", ".wrangler/", "dist/", "public/", "src/index.js"] },
+  { ignores: ["node_modules/", ".wrangler/", "dist/", "public/"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -13,5 +13,10 @@ export default tseslint.config(
     },
   },
   { files: ["eslint.config.js"], ...tseslint.configs.disableTypeChecked },
+  {
+    // Test helpers return a caller-chosen JSON type, which this rule flags as a lone type parameter.
+    files: ["test/**/*.ts"],
+    rules: { "@typescript-eslint/no-unnecessary-type-parameters": "off" },
+  },
   prettier,
 );
