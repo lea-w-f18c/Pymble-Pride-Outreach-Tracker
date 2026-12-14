@@ -30,5 +30,4 @@ migrations_dir = "migrations"
 ALLOWED_ORIGIN = ""
 # LocationIQ data centre: us1 or eu1
 LOCATIONIQ_REGION = "us1"
-# Public map-tile key (sent to the browser). Optional.
-LOCATIONIQ_MAP_KEY = ""
+# LOCATIONIQ_MAP_KEY (public map-tile key) is a GitHub secret pushed by the deploy workflow.

@@ -39,7 +39,7 @@ jobs:
       - run: npm run build
 
       # Deploys the Worker + static app, and sets the Worker secrets from GitHub secrets.
-      # To enable place lookup, add LOCATIONIQ_KEY here and as a GitHub secret.
+      # LOCATIONIQ_KEY (place lookup) is not set yet: add it here and as a GitHub secret to enable it.
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v3
         with:
@@ -48,6 +48,8 @@ jobs:
           secrets: |
             IMPACT_CODE
             MENTOR_CODE
+            LOCATIONIQ_MAP_KEY
         env:
           IMPACT_CODE: ${{ secrets.IMPACT_CODE }}
           MENTOR_CODE: ${{ secrets.MENTOR_CODE }}
+          LOCATIONIQ_MAP_KEY: ${{ secrets.LOCATIONIQ_MAP_KEY }}
