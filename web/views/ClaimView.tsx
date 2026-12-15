@@ -49,7 +49,7 @@ export function ClaimView() {
     });
 
   return (
-    <Card narrow>
+    <Card>
       <h2>Log my hours</h2>
       <p class="mute">
         Choose the activity, say how long you spent and which team or teams it counts for. A mentor
