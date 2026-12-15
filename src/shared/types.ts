@@ -65,12 +65,14 @@ export interface Activity {
   /** The Projects page group this session is in, if any. */
   group_id: number | null;
   pinned: boolean;
+  description: string;
 }
 
 export interface ProjectGroup {
   id: number;
   name: string;
   pinned: boolean;
+  description: string;
 }
 
 export interface CalendarEvent {

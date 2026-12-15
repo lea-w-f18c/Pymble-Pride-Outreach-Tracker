@@ -1,12 +1,12 @@
 import { useState } from "preact/hooks";
 import { EvidenceButtons } from "../../components/EvidenceButtons";
-import { PinButton } from "../../components/PinButton";
 import { Card, Empty, Muted, PageBar, Row, Tag } from "../../components/ui";
 import { client } from "../../lib/client";
 import { activitySearchText } from "../../lib/derive";
-import { formatHours, formatKilobytes } from "../../lib/format";
+import { formatKilobytes } from "../../lib/format";
 import { useAction } from "../../lib/hooks";
 import { reloadData, snapshot as snapshotSignal } from "../../state/data";
+import { GroupSection } from "./GroupSection";
 import { ProjectCard } from "./ProjectCard";
 
 export function ProjectsView() {
@@ -107,33 +107,15 @@ export function ProjectsView() {
         if (needle && members.length === 0) return null;
         const minutes = all.reduce((sum, a) => sum + a.approved_minutes, 0);
         return (
-          <section key={group.id} aria-label={group.name}>
-            <div class="head group">
-              <PinButton
-                pinned={group.pinned}
-                name={group.name}
-                disabled={busy}
-                onToggle={() => void change(() => client.pinGroup(group.id, !group.pinned))}
-              />
-              <h2>{group.name}</h2>
-              <Muted>
-                {all.length} {all.length === 1 ? "session" : "sessions"} &middot;{" "}
-                {formatHours(minutes)} hours
-              </Muted>
-              <button
-                class="d"
-                disabled={busy}
-                onClick={() => {
-                  if (confirm("Remove this group? Its sessions are kept."))
-                    void change(() => client.deleteGroup(group.id));
-                }}
-              >
-                Remove group
-              </button>
-            </div>
+          <GroupSection
+            key={group.id}
+            group={group}
+            sessionCount={all.length}
+            minutes={minutes}
+            forceOpen={needle !== ""}
+          >
             {members.map(card)}
-            {all.length === 0 ? <Empty>No sessions in this group yet.</Empty> : null}
-          </section>
+          </GroupSection>
         );
       })}
 

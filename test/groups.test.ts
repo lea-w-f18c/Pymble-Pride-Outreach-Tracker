@@ -61,6 +61,29 @@ describe("project groups and pinning", () => {
     expect((await data()).groups[0]).toMatchObject({ name: "Zulu", pinned: true });
   });
 
+  it("saves a description for a session and a group, and refuses a very long one", async () => {
+    const id = await createActivity(session.impact);
+    const group = await addGroup("Described");
+    expect((await organise(id, { description: "Ran the robot demo" })).status).toBe(200);
+    expect(
+      (
+        await call(`/api/groups/${String(group.body.id)}`, {
+          method: "PATCH",
+          token: session.impact,
+          body: { description: "Visits to local schools" },
+        })
+      ).status,
+    ).toBe(200);
+    expect(await activity(id)).toMatchObject({ description: "Ran the robot demo", pinned: false });
+    expect((await data()).groups.find((g) => g.id === group.body.id)).toMatchObject({
+      description: "Visits to local schools",
+      pinned: false,
+    });
+    expect((await organise(id, { description: "x".repeat(501) })).body.error).toBe(
+      "Description must be 0 to 500 characters",
+    );
+  });
+
   it("keeps the sessions when a group is removed", async () => {
     const id = await createActivity(session.impact);
     const group = await addGroup("Short lived");
