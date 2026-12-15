@@ -76,6 +76,16 @@ export function App() {
 
   useEffect(load, []);
 
+  // The sign-in page stands alone: no menu, just a centred card.
+  if (!isSignedIn.value && route.value.view === "login") {
+    return (
+      <>
+        <main id="login-page">{loading ? <p class="mute">Loading...</p> : <LoginView />}</main>
+        <ToastHost />
+      </>
+    );
+  }
+
   return (
     <>
       <Sidebar />

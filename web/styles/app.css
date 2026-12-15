@@ -413,6 +413,9 @@ th {
   background: var(--accent);
 }
 @media (max-width: 800px) {
+  main#login-page {
+    padding: 24px 16px;
+  }
   #side {
     transform: translateX(-100%);
     transition: transform 0.2s;
@@ -626,4 +629,46 @@ button.pin {
 }
 button.pin.on {
   color: #f5b301;
+}
+
+/* Sign-in page: centred, no menu. */
+main#login-page {
+  margin-left: 0;
+  max-width: none;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 55%
+    ),
+    var(--bg);
+}
+.login-box {
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+}
+.login-box h1 {
+  margin: 12px 0 18px;
+  font-size: 1.5rem;
+}
+.login-logo {
+  height: 72px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 6px;
+}
+.login-box .card {
+  text-align: left;
+  padding: 22px;
+  box-shadow: 0 8px 30px rgb(20 32 58 / 12%);
+}
+.login-box .card button.p {
+  width: 100%;
+  margin-top: 6px;
 }
