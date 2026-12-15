@@ -98,7 +98,6 @@ export function StudentPicker({ label, students, value, onChange }: Props) {
   };
 
   const nothingFound = open && shown.trim() !== "" && matches.length === 0;
-  const unmatched = value === null && text.trim() !== "" && !open && !nothingFound;
 
   return (
     <div class="pick">
@@ -113,6 +112,7 @@ export function StudentPicker({ label, students, value, onChange }: Props) {
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
+        aria-describedby={`${id}-hint`}
         aria-activedescendant={open && matches[active] ? `${id}-${String(matches[active].id)}` : ""}
         value={shown}
         onInput={(e) => {
@@ -149,11 +149,11 @@ export function StudentPicker({ label, students, value, onChange }: Props) {
           ) : null}
         </ul>
       ) : null}
-      {unmatched ? (
-        <p class="mute" role="note">
-          Pick your name from the list. If it is not there, ask a mentor to add you.
-        </p>
-      ) : null}
+      {/* Always shown: a line that appears when the box loses focus would move the buttons below
+          just as they are being clicked, and the click would be lost. */}
+      <p class="mute" id={`${id}-hint`}>
+        Pick your name from the list. If it is not there, ask a mentor to add you.
+      </p>
     </div>
   );
 }

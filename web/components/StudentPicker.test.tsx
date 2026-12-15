@@ -88,6 +88,22 @@ describe("StudentPicker", () => {
     expect(box.value).toBe("Alan Turing");
   });
 
+  it("adds and removes nothing below the box when it loses focus", () => {
+    const { container } = render(<Harness onPick={() => undefined} />);
+    const box = screen.getByLabelText("Your name");
+    // Everything except the floating list, which takes no room in the page.
+    const inFlow = () =>
+      [...container.querySelectorAll(".pick > :not([role=listbox])")].map((el) =>
+        el.outerHTML.slice(0, 3),
+      );
+    for (const typed of ["Zed Nobody", "grace hopper"]) {
+      fireEvent.input(box, { target: { value: typed } });
+      const before = inFlow();
+      fireEvent.blur(box);
+      expect(inFlow(), typed).toEqual(before);
+    }
+  });
+
   it("says so when nobody matches", () => {
     render(<Harness onPick={() => undefined} />);
     fireEvent.input(screen.getByLabelText("Your name"), { target: { value: "Zed" } });
