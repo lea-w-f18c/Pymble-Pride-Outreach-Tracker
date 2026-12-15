@@ -1,12 +1,6 @@
 import { Hono } from "hono";
 import { isUniqueViolation } from "../db/client";
-import {
-  createGroup,
-  deleteGroup,
-  groupExists,
-  organiseActivity,
-  setGroupPinned,
-} from "../db/groups";
+import { createGroup, deleteGroup, groupExists, organiseActivity, updateGroup } from "../db/groups";
 import type { AppEnv } from "../env";
 import { badRequest, conflict } from "../errors";
 import { idParam, parseBody } from "../lib/validate";
@@ -28,8 +22,11 @@ export const groupRoutes = new Hono<AppEnv>()
   })
 
   .patch("/groups/:id", impact, async (c) => {
-    const { pinned } = await parseBody(c, updateGroupBody);
-    await setGroupPinned(c.env.DB, idParam(c), pinned);
+    const { pinned, description } = await parseBody(c, updateGroupBody);
+    await updateGroup(c.env.DB, idParam(c), {
+      ...(pinned === undefined ? {} : { pinned }),
+      ...(description === undefined ? {} : { description }),
+    });
     return c.json({ ok: true });
   })
 
@@ -39,11 +36,12 @@ export const groupRoutes = new Hono<AppEnv>()
   })
 
   .patch("/activities/:id/organise", impact, async (c) => {
-    const { group_id, pinned } = await parseBody(c, organiseActivityBody);
+    const { group_id, pinned, description } = await parseBody(c, organiseActivityBody);
     if (group_id && !(await groupExists(c.env.DB, group_id))) badRequest("Group not found");
     await organiseActivity(c.env.DB, idParam(c), {
       ...(group_id === undefined ? {} : { groupId: group_id }),
       ...(pinned === undefined ? {} : { pinned }),
+      ...(description === undefined ? {} : { description }),
     });
     return c.json({ ok: true });
   });

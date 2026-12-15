@@ -53,7 +53,7 @@ export function SessionForm({ snapshot, existing }: Props) {
   };
 
   return (
-    <Card narrow>
+    <Card>
       <h2>{existing ? "Edit session" : "New session"}</h2>
       <TextField label="Activity name" maxLength={120} value={name} onChange={setName} />
       <div class="grid">

@@ -67,9 +67,13 @@ export const client = {
   addGroup: (name: string) => post<{ id: number }>("/api/groups", { name }),
   pinGroup: (id: number, pinned: boolean) =>
     patch<{ ok: true }>(`/api/groups/${String(id)}`, { pinned }),
+  describeGroup: (id: number, description: string) =>
+    patch<{ ok: true }>(`/api/groups/${String(id)}`, { description }),
   deleteGroup: (id: number) => remove(`/api/groups/${String(id)}`),
-  organiseActivity: (id: number, change: { group_id?: number | null; pinned?: boolean }) =>
-    patch<{ ok: true }>(`/api/activities/${String(id)}/organise`, change),
+  organiseActivity: (
+    id: number,
+    change: { group_id?: number | null; pinned?: boolean; description?: string },
+  ) => patch<{ ok: true }>(`/api/activities/${String(id)}/organise`, change),
 
   addStudent: (name: string) => post<{ id: number }>("/api/students", { name }),
   deleteStudent: (id: number) => remove(`/api/students/${String(id)}`),

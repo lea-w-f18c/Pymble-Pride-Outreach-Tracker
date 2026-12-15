@@ -184,8 +184,12 @@ export const plannerSchemas = {
 // ---------- groups and pinning ----------
 
 export const createGroupBody = z.object({ name: text("Group name", 2, 60) });
-export const updateGroupBody = z.object({ pinned: z.boolean({ error: "Bad pin value" }) });
+export const updateGroupBody = z.object({
+  pinned: z.boolean({ error: "Bad pin value" }).optional(),
+  description: text("Description", 0, 500).optional(),
+});
 export const organiseActivityBody = z.object({
   group_id: z.number().int().nullable().optional(),
   pinned: z.boolean().optional(),
+  description: text("Description", 0, 500).optional(),
 });

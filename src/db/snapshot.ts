@@ -63,7 +63,7 @@ export async function loadSnapshot(db: D1Database, role: Role): Promise<Snapshot
     all<ActivityRow>(
       db,
       `SELECT a.id, a.name, t.name AS type, a.activity_date AS date, a.people_reached, a.other_teams_helped,
-              a.location_text, a.status, a.mentor_comment AS comment, a.group_id, a.pinned
+              a.location_text, a.status, a.mentor_comment AS comment, a.group_id, a.pinned, a.description
        FROM activities a JOIN activity_types t ON t.id = a.type_id ORDER BY a.activity_date DESC, a.id DESC`,
     ),
     all<{ activity_id: number; team_id: number }>(

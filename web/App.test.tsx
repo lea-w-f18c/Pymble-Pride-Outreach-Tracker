@@ -406,7 +406,7 @@ describe("projects page", () => {
       session(2, "Grouped workshop", 9, false),
       session(3, "Starred fair", 9, true),
     ],
-    groups: [{ id: 9, name: "Primary schools", pinned: false }],
+    groups: [{ id: 9, name: "Primary schools", pinned: false, description: "" }],
     calendar: [],
     tasks: [],
     prints: [],
@@ -426,9 +426,11 @@ describe("projects page", () => {
     const region = (name: string) => screen.findByRole("region", { name });
     expect((await region("Pinned sessions")).textContent).toContain("Starred fair");
     const group = await region("Primary schools");
-    expect(group.textContent).toContain("Grouped workshop");
-    expect(group.textContent).not.toContain("Starred fair");
-    expect(group.textContent).toContain("2 sessions");
+    expect(group.textContent).not.toContain("Grouped workshop"); // closed until opened
+    fireEvent.click(screen.getByRole("button", { name: "Show sessions" }));
+    expect((await region("Primary schools")).textContent).toContain("Grouped workshop");
+    expect((await region("Primary schools")).textContent).not.toContain("Starred fair");
+    expect((await region("Primary schools")).textContent).toContain("2 sessions");
     expect((await region("Not in a group")).textContent).toContain("Loose visit");
 
     fireEvent.click(screen.getByRole("button", { name: "Pin Loose visit" }));
