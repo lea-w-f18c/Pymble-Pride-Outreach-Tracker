@@ -69,7 +69,9 @@ export async function signInBoth(): Promise<Session> {
 
 /** Team ids seeded by the first migration. */
 export async function seededTeamIds(): Promise<{ pride: number; bees: number }> {
-  const teams = await call<{ id: number; number: string }[]>("/api/public/teams");
+  const teams = await call<{ id: number; number: string }[]>("/api/public/teams", {
+    token: await signIn("impact"),
+  });
   const id = (number: string) => teams.body.find((t) => t.number === number)?.id ?? 0;
   return { pride: id("6510"), bees: id("23636") };
 }

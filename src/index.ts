@@ -4,7 +4,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "./env";
 import { HttpError } from "./errors";
-import { authenticate } from "./middleware/auth";
+import { authenticate, requireSignIn } from "./middleware/auth";
 import { corsFromEnv } from "./middleware/cors";
 import { activityRoutes } from "./routes/activities";
 import { peopleRoutes } from "./routes/people";
@@ -16,6 +16,7 @@ import { sessionRoutes } from "./routes/session";
 const api = new Hono<AppEnv>({ strict: false })
   .use(corsFromEnv)
   .use(authenticate)
+  .use(requireSignIn) // nothing below is reachable without a sign-in, except login and logout
   .route("/", sessionRoutes)
   .route("/public", publicRoutes)
   .route("/", reportRoutes)

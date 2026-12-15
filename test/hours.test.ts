@@ -17,6 +17,7 @@ async function submit(activityId: number, overrides: Record<string, unknown> = {
   return call<{ id: number; key: string; error?: string }>("/api/public/hours", {
     method: "POST",
     ip,
+    token: session.impact,
     body: {
       activity_id: activityId,
       name: "Alex Chen",
@@ -80,7 +81,7 @@ describe("submitting hours without signing in", () => {
     });
     expect((await submit(activity)).status).toBe(400);
 
-    const open = await call<{ id: number }[]>("/api/public/activities");
+    const open = await call<{ id: number }[]>("/api/public/activities", { token: session.impact });
     expect(open.body.map((a) => a.id)).not.toContain(activity);
   });
 
@@ -104,6 +105,7 @@ describe("a student looking after their own claims", () => {
     const other = await submit(activity, { note: "someone else" });
 
     const mine = await call<OwnEntry[]>("/api/public/mine", {
+      token: session.impact,
       method: "POST",
       body: {
         entries: [
@@ -122,6 +124,7 @@ describe("a student looking after their own claims", () => {
 
   it("caps the lookup at 50 claims", async () => {
     const reply = await call("/api/public/mine", {
+      token: session.impact,
       method: "POST",
       body: { entries: Array.from({ length: 51 }, (_, id) => ({ id, key: "k" })) },
     });
@@ -140,6 +143,7 @@ describe("a student looking after their own claims", () => {
     const edit = await call(`/api/public/hours/${String(claim.body.id)}`, {
       method: "PATCH",
       ip: freshIp(),
+      token: session.impact,
       body: {
         key: claim.body.key,
         activity_id: activity,
@@ -163,13 +167,17 @@ describe("a student looking after their own claims", () => {
     const path = `/api/public/hours/${String(claim.body.id)}`;
 
     const edit = await call<{ error: string }>(path, {
+      token: session.impact,
       method: "PATCH",
       body: { key: "wrong", activity_id: activity, hours: 2, team_ids: [teams.pride] },
     });
     expect(edit.status).toBe(404);
     expect(edit.body.error).toBe("That record was not found on this device");
 
-    expect((await call(path, { method: "DELETE", body: { key: "wrong" } })).status).toBe(404);
+    expect(
+      (await call(path, { method: "DELETE", token: session.impact, body: { key: "wrong" } }))
+        .status,
+    ).toBe(404);
     expect(await entryIn(activity, claim.body.id)).toMatchObject({ minutes: 90 });
   });
 
@@ -177,6 +185,7 @@ describe("a student looking after their own claims", () => {
     const activity = await createActivity(session.impact);
     const claim = await submit(activity);
     const withdrawn = await call(`/api/public/hours/${String(claim.body.id)}`, {
+      token: session.impact,
       method: "DELETE",
       body: { key: claim.body.key },
     });

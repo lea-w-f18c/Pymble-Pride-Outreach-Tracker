@@ -1,17 +1,18 @@
 import logo from "../assets/logo.png";
 import { pendingClaimCount } from "../lib/derive";
-import { STAFF_NAV, STUDENT_NAV } from "../nav";
+import { NAV } from "../nav";
 import { signOut } from "../state/auth";
 import { snapshot } from "../state/data";
 import { navigate, route } from "../state/route";
-import { isMentor, isStaff } from "../state/session";
+import { isMentor, isSignedIn } from "../state/session";
 import { cycleTheme, menuOpen, setTheme, theme, THEMES, toggleMini } from "../state/theme";
 import { Icon } from "./Icon";
 
 const THEME_LABELS = { light: "Light", dark: "Dark", device: "Device" } as const;
 
 export function Sidebar() {
-  const items = isStaff.value ? STAFF_NAV : STUDENT_NAV;
+  const signedIn = isSignedIn.value;
+  const items = signedIn ? NAV : [];
   const pending = pendingClaimCount(snapshot.value);
 
   return (
@@ -61,7 +62,7 @@ export function Sidebar() {
         </nav>
         <div class="foot">
           <div id="who">
-            {isStaff.value ? (
+            {signedIn ? (
               <>
                 <div>
                   Signed in as <b>{isMentor.value ? "Mentor" : "Impact team"}</b>
@@ -75,20 +76,7 @@ export function Sidebar() {
                   Sign out
                 </button>
               </>
-            ) : (
-              <>
-                <div>Student view</div>
-                <button
-                  class="s"
-                  onClick={() => {
-                    menuOpen.value = false;
-                    navigate("login");
-                  }}
-                >
-                  Impact team or mentor sign in
-                </button>
-              </>
-            )}
+            ) : null}
           </div>
           <div class="theme" id="theme">
             {THEMES.map((t) => (

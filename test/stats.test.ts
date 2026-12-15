@@ -19,6 +19,7 @@ async function claim(activityId: number, hours: number, teamIds: number[], name 
   const reply = await call<{ id: number }>("/api/public/hours", {
     method: "POST",
     ip: freshIp(),
+    token: session.impact,
     body: { activity_id: activityId, name, hours, team_ids: teamIds },
   });
   return reply.body.id;

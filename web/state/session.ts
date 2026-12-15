@@ -2,22 +2,22 @@ import { computed, signal } from "@preact/signals";
 import type { Role } from "../../src/shared/constants";
 import { session as sessionStorage, STORAGE_KEYS } from "../lib/storage";
 
-/** Who is using the app. Students are not signed in, so they have no token and no role. */
-export type Viewer = Role | "student";
+/** Who is using the app. A guest has not signed in, so has no token, no role and sees only the sign-in page. */
+export type Viewer = Role | "guest";
 
 function savedToken(): string | null {
   return sessionStorage.get(STORAGE_KEYS.token);
 }
 
 function savedViewer(): Viewer {
-  if (!savedToken()) return "student";
+  if (!savedToken()) return "guest";
   return sessionStorage.get(STORAGE_KEYS.role) === "mentor" ? "mentor" : "impact";
 }
 
 export const token = signal<string | null>(savedToken());
 export const viewer = signal<Viewer>(savedViewer());
 
-export const isStaff = computed(() => viewer.value !== "student");
+export const isSignedIn = computed(() => viewer.value !== "guest");
 export const isMentor = computed(() => viewer.value === "mentor");
 
 export function rememberSignIn(nextToken: string, role: Role): void {
@@ -31,5 +31,5 @@ export function forgetSignIn(): void {
   sessionStorage.remove(STORAGE_KEYS.token);
   sessionStorage.remove(STORAGE_KEYS.role);
   token.value = null;
-  viewer.value = "student";
+  viewer.value = "guest";
 }
