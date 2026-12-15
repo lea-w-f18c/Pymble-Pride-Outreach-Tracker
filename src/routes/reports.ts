@@ -8,13 +8,43 @@ import { notFound, unauthorized } from "../errors";
 import { toCsv } from "../lib/csv";
 import { requireRole } from "../middleware/auth";
 import { geocode } from "../services/geocode";
+import { fetchTile, mapEnabled, parseTile } from "../services/tiles";
 
 const impact = requireRole("impact");
 const mentor = requireRole("mentor");
 
 /** Read-only endpoints: the app snapshot, statistics, CSV exports, place look-up and map config. */
 export const reportRoutes = new Hono<AppEnv>()
-  .get("/config", (c) => c.json({ map_key: c.env.LOCATIONIQ_MAP_KEY || null }))
+  .get("/config", (c) => c.json({ map_enabled: mapEnabled(c.env) }))
+
+  // Map tiles are fetched here with the secret key, so the key never reaches a browser.
+  // Signed-in staff only, and cached at Cloudflare so repeat views cost no LocationIQ requests.
+  .get("/tiles/:z/:x/:y", impact, async (c) => {
+    const tile = parseTile(c.req.param("z"), c.req.param("x"), c.req.param("y"));
+    if (!tile) return notFound("No such tile");
+
+    // The cache key is the tile address alone, never the key or the caller's token.
+    const cacheKey = new Request(
+      `https://tiles.invalid/${String(tile.z)}/${String(tile.x)}/${String(tile.y)}`,
+    );
+    // Browsers get "private"; Cloudflare's cache ignores private responses, so it stores its own copy.
+    const toBrowser = (image: BodyInit) =>
+      new Response(image, {
+        headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=86400" },
+      });
+
+    const cached = await caches.default.match(cacheKey);
+    if (cached) return toBrowser(await cached.arrayBuffer());
+
+    const result = await fetchTile(c.env, tile);
+    if (!result.ok) return c.json({ error: result.message }, result.status);
+
+    const forCache = new Response(result.image, {
+      headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" },
+    });
+    c.executionCtx.waitUntil(caches.default.put(cacheKey, forCache));
+    return toBrowser(result.image);
+  })
 
   .get("/data", impact, async (c) => {
     const role = c.get("role") ?? unauthorized();

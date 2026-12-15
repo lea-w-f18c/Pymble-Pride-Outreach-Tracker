@@ -55,9 +55,10 @@ describe("toCsv", () => {
 });
 
 describe("config and geocoding", () => {
-  it("reports no map key when none is configured", async () => {
-    const reply = await call<{ map_key: string | null }>("/api/config");
-    expect(reply.body).toEqual({ map_key: null });
+  it("says the map is available without ever revealing a key", async () => {
+    const reply = await call("/api/config");
+    expect(reply.body).toEqual({ map_enabled: true });
+    expect(JSON.stringify(reply.body)).not.toContain("test-secret-map-key");
   });
 
   it("explains that look-ups are unavailable when LocationIQ is not set up", async () => {

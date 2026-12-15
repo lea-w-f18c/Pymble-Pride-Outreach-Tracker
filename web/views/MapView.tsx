@@ -1,7 +1,7 @@
 import { useMemo } from "preact/hooks";
 import { PlacesMap, type PlacedTeam } from "../components/PlacesMap";
 import { Card, Empty, Muted, PageBar, Row, StatTiles } from "../components/ui";
-import { mapKey, snapshot as snapshotSignal } from "../state/data";
+import { mapEnabled, snapshot as snapshotSignal } from "../state/data";
 
 export function MapView() {
   const snapshot = snapshotSignal.value;
@@ -24,12 +24,12 @@ export function MapView() {
         ]}
       />
       <Card>
-        {mapKey.value ? (
-          <PlacesMap teams={placed} mapKey={mapKey.value} />
+        {mapEnabled.value ? (
+          <PlacesMap teams={placed} />
         ) : (
           <div id="map">
             <p class="mute pad">
-              The map is not set up yet. Add LOCATIONIQ_MAP_KEY to the Worker (see the README).
+              The map is not set up yet. Add LOCATIONIQ_KEY to the Worker (see the README).
             </p>
           </div>
         )}

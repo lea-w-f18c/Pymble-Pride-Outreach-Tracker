@@ -59,6 +59,8 @@ export const client = {
   evidenceFile: (id: number) => requestBlob(`/api/evidence/${String(id)}/file`),
   deleteEvidence: (id: number) => remove(`/api/evidence/${String(id)}`),
   exportCsv: (name: string) => requestBlob(`/api/export/${name}.csv`),
+  mapTile: (z: number, x: number, y: number) =>
+    requestBlob(`/api/tiles/${String(z)}/${String(x)}/${String(y)}`),
 
   addStudent: (name: string) => post<{ id: number }>("/api/students", { name }),
   deleteStudent: (id: number) => remove(`/api/students/${String(id)}`),

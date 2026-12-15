@@ -36,7 +36,7 @@ const publicApi = {
     { id: 1, program: "FRC", number: "6510", name: "Pymble Pride" },
     { id: 2, program: "FTC", number: "23636", name: "Pymble Bees" },
   ],
-  "GET /api/config": () => ({ map_key: null }),
+  "GET /api/config": () => ({ map_enabled: false }),
 };
 
 beforeEach(() => {
