@@ -66,7 +66,7 @@ export async function updateRow(
 
 export async function deleteRow(
   db: D1Database,
-  table: WritableTable | "students" | "teams" | "evidence" | "hour_entries",
+  table: WritableTable | "activity_groups" | "students" | "teams" | "evidence" | "hour_entries",
   id: number,
 ): Promise<void> {
   await run(db, `DELETE FROM ${table} WHERE id = ?`, id);

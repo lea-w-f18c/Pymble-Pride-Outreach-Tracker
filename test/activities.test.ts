@@ -1,6 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Snapshot } from "../src/shared/types";
-import { call, createActivity, seededTeamIds, signInBoth, type Session } from "./helpers";
+import {
+  call,
+  createActivity,
+  registerStudent,
+  seededTeamIds,
+  signInBoth,
+  type Session,
+} from "./helpers";
 
 let session: Session;
 let teams: { pride: number; bees: number };
@@ -155,7 +162,12 @@ describe("reviewing and deleting", () => {
       method: "POST",
       ip: "10.1.0.1",
       token: session.impact,
-      body: { activity_id: id, name: "Sam Rowe", hours: 1, team_ids: [teams.pride] },
+      body: {
+        activity_id: id,
+        student_id: await registerStudent(session.mentor, "Sam Rowe"),
+        hours: 1,
+        team_ids: [teams.pride],
+      },
     });
     expect(claim.status).toBe(201);
 

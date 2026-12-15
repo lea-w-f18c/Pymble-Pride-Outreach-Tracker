@@ -102,7 +102,12 @@ const hoursFields = {
   note: text("Note", 0, 200).optional(),
 };
 
-export const submitHoursBody = z.object({ ...hoursFields, name: text("Your name", 2, 80) });
+/** A claim names a registered member by id; the server fills in their name from the roster. */
+const memberId = z.coerce.number({
+  error: "Choose your name from the list. If it is missing, ask a mentor to add you.",
+});
+
+export const submitHoursBody = z.object({ ...hoursFields, student_id: memberId });
 
 export const ownEntryKey = z.object({ key: z.preprocess(asString, z.string()) });
 export const editOwnHoursBody = ownEntryKey.extend(hoursFields);
@@ -175,3 +180,12 @@ export const plannerSchemas = {
   tasks: { create: taskFields, update: taskFields.partial() },
   prints: { create: printFields, update: printFields.partial() },
 } as const;
+
+// ---------- groups and pinning ----------
+
+export const createGroupBody = z.object({ name: text("Group name", 2, 60) });
+export const updateGroupBody = z.object({ pinned: z.boolean({ error: "Bad pin value" }) });
+export const organiseActivityBody = z.object({
+  group_id: z.number().int().nullable().optional(),
+  pinned: z.boolean().optional(),
+});

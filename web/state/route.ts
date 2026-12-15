@@ -1,5 +1,5 @@
 import { computed, signal } from "@preact/signals";
-import { isSignedIn } from "./session";
+import { isSignedIn, isStudent } from "./session";
 
 /** Every screen behind the sign-in. */
 export const VIEWS = [
@@ -20,6 +20,9 @@ export const VIEWS = [
 
 export type ViewId = (typeof VIEWS)[number] | "login";
 
+/** The student portal: logging hours and looking after them. The first is its home screen. */
+export const STUDENT_VIEWS: readonly string[] = ["claim", "mine"];
+
 export interface Route {
   view: string;
   /** Anything after the view in the address, e.g. ["new"] for #/sessions/new. */
@@ -38,13 +41,15 @@ window.addEventListener("hashchange", () => {
 
 /**
  * The route to show. Nobody who is signed out can reach any screen but the sign-in page, whatever
- * is in the address bar. Once signed in, an unknown address (or "#/login") goes to the home view.
+ * is in the address bar. Students get only the student portal. Once signed in, an unknown address (or
+ * "#/login") goes to the home view.
  */
 export const route = computed<Route>(() => {
   if (!isSignedIn.value) return { view: "login", params: [] };
   const { view, params } = requested.value;
-  const known: readonly string[] = VIEWS;
-  return known.includes(view) ? { view, params } : { view: "sessions", params: [] };
+  const known: readonly string[] = isStudent.value ? STUDENT_VIEWS : VIEWS;
+  if (known.includes(view)) return { view, params };
+  return { view: isStudent.value ? "claim" : "sessions", params: [] };
 });
 
 export function navigate(view: ViewId, ...params: (string | number)[]): void {

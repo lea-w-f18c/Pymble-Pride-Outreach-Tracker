@@ -34,7 +34,7 @@ Do not enter real student names or hours until the school's IT or privacy team h
    **Workers Scripts: Edit** and **D1: Edit** (add **Workers R2 Storage: Edit** when R2 is enabled).
 3. In GitHub > Settings > Environments, create `production` and add:
    - Variable `CLOUDFLARE_ACCOUNT_ID` (Cloudflare dashboard > Workers & Pages, right-hand side)
-   - Secrets `CLOUDFLARE_API_TOKEN`, `IMPACT_CODE`, `MENTOR_CODE`, and optionally `LOCATIONIQ_KEY` (also list it under `secrets:` in `deploy.yml`)
+   - Secrets `CLOUDFLARE_API_TOKEN`, `IMPACT_CODE`, `MENTOR_CODE`, `LOCATIONIQ_MAP_KEY`, and optionally `STUDENT_CODE` (students cannot sign in until it is set)
 4. Push to `main` (or run the workflow manually). The app is at `https://pymble-pride-outreach-tracker.wijesuriyaleahara.workers.dev`.
 
 The workflow applies new migrations, deploys, and sets the Worker secrets from the GitHub secrets, so the codes
@@ -46,7 +46,7 @@ are changed by editing the GitHub secret and re-running the workflow.
     npm run db:local        # create the local D1 database
     npm run dev             # app + API with hot reload, http://localhost:5173
 
-Put local codes in `.dev.vars` (git-ignored): `IMPACT_CODE=...` and `MENTOR_CODE=...`.
+Put local codes in `.dev.vars` (git-ignored): `STUDENT_CODE=...`, `IMPACT_CODE=...` and `MENTOR_CODE=...`.
 
 `npm run build` makes the deployable output in `dist/`; `npm run preview` serves it locally.
 
@@ -61,7 +61,10 @@ Before pushing, run everything CI runs:
   needs a valid session (`requireSignIn` in `src/middleware/auth.ts`, applied to the whole API, so a new
   route is closed by default). The app shows only the sign-in page until someone signs in. The only things
   served without a sign-in are the app's own files (page, scripts, styles, logo), which contain no data.
-  There are two codes (Impact team and mentor); there are no separate student accounts yet.
+  There are three shared codes (student, Impact team, mentor). A student sign-in can use only the hour-claim
+  routes (`/api/public/*`); every other route refuses it, including ones added later.
+- Place lookup uses `LOCATIONIQ_KEY`, or `LOCATIONIQ_MAP_KEY` if that is the only one set. A team that was not
+  found is looked up again each time its place is saved.
 - Hours are stored as minutes. Hours for a student on several teams count for each team, but once overall.
 - Removing a student also deletes their hours.
 - Evidence files are stored in D1 as base64 (about 1.4 MB limit each). R2 is stubbed in `wrangler.toml` for later.

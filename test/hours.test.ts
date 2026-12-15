@@ -1,9 +1,17 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { OwnEntry, Snapshot, Student } from "../src/shared/types";
-import { call, createActivity, seededTeamIds, signInBoth, type Session } from "./helpers";
+import {
+  call,
+  createActivity,
+  registerStudent,
+  seededTeamIds,
+  signInBoth,
+  type Session,
+} from "./helpers";
 
 let session: Session;
 let teams: { pride: number; bees: number };
+let alex: number;
 let ipCounter = 0;
 /** A fresh client address per test, so rate limits never leak between them. */
 const freshIp = () => `10.2.0.${String((ipCounter += 1))}`;
@@ -11,6 +19,7 @@ const freshIp = () => `10.2.0.${String((ipCounter += 1))}`;
 beforeAll(async () => {
   session = await signInBoth();
   teams = await seededTeamIds();
+  alex = await registerStudent(session.mentor, "Alex Chen");
 });
 
 async function submit(activityId: number, overrides: Record<string, unknown> = {}, ip = freshIp()) {
@@ -20,7 +29,7 @@ async function submit(activityId: number, overrides: Record<string, unknown> = {
     token: session.impact,
     body: {
       activity_id: activityId,
-      name: "Alex Chen",
+      student_id: alex,
       hours: 1.5,
       team_ids: [teams.pride],
       note: "Set up the stall",
@@ -36,7 +45,7 @@ const entryIn = async (activityId: number, entryId: number) => {
     ?.entries.find((e) => e.id === entryId);
 };
 
-describe("submitting hours without signing in", () => {
+describe("submitting hours", () => {
   it("records a pending claim in whole minutes and returns a private key", async () => {
     const activity = await createActivity(session.impact);
     const reply = await submit(activity, { hours: 1.25 });
@@ -48,15 +57,36 @@ describe("submitting hours without signing in", () => {
       minutes: 75,
       note: "Set up the stall",
       status: "pending",
-      student_id: null,
+      student_id: alex,
       team_ids: [teams.pride],
     });
+  });
+
+  it("takes the name from the roster, not from the request", async () => {
+    const activity = await createActivity(session.impact);
+    const reply = await submit(activity, { name: "Someone Else Entirely" });
+    expect(reply.status).toBe(201);
+    expect((await entryIn(activity, reply.body.id))?.submitted_name).toBe("Alex Chen");
+  });
+
+  it("only accepts a registered member picked by id", async () => {
+    const activity = await createActivity(session.impact);
+    const message = "Choose your name from the list. If it is missing, ask a mentor to add you.";
+    for (const overrides of [
+      { student_id: 424242 },
+      { student_id: 0 },
+      { student_id: "" },
+      { student_id: undefined, name: "Free Typed Name" },
+    ]) {
+      const reply = await submit(activity, overrides);
+      expect(reply.status, JSON.stringify(overrides)).toBe(400);
+      expect(reply.body.error, JSON.stringify(overrides)).toBe(message);
+    }
   });
 
   it("explains problems in plain words", async () => {
     const activity = await createActivity(session.impact);
     const cases: [Record<string, unknown>, string][] = [
-      [{ name: "A" }, "Your name must be 2 to 80 characters"],
       [{ hours: 0 }, "Hours must be between 0.25 and 24"],
       [{ hours: 25 }, "Hours must be between 0.25 and 24"],
       [{ hours: "" }, "Hours must be between 0.25 and 24"],
@@ -195,23 +225,17 @@ describe("a student looking after their own claims", () => {
 });
 
 describe("mentors reviewing hours", () => {
-  it("creates a student from the typed name on approval and reuses them next time", async () => {
+  it("keeps the claim on its registered member when approved", async () => {
     const activity = await createActivity(session.impact);
-    const one = await submit(activity, { name: "Morgan Ellis" });
-    const two = await submit(activity, { name: "  morgan ELLIS " });
-    for (const claim of [one, two]) {
-      await call(`/api/hours/${String(claim.body.id)}/review`, {
-        method: "POST",
-        token: session.mentor,
-        body: { status: "approved" },
-      });
-    }
-
-    const first = await entryIn(activity, one.body.id);
-    const second = await entryIn(activity, two.body.id);
-    expect(first?.student_id).toBeTruthy();
-    expect(second?.student_id).toBe(first?.student_id);
-    expect(first?.student_name).toBe("Morgan Ellis");
+    const claim = await submit(activity);
+    await call(`/api/hours/${String(claim.body.id)}/review`, {
+      method: "POST",
+      token: session.mentor,
+      body: { status: "approved" },
+    });
+    const entry = await entryIn(activity, claim.body.id);
+    expect(entry?.student_id).toBe(alex);
+    expect(entry?.student_name).toBe("Alex Chen");
   });
 
   it("can attach the claim to a student the mentor picks", async () => {
@@ -221,7 +245,7 @@ describe("mentors reviewing hours", () => {
       token: session.mentor,
       body: { name: "Jordan Pike" },
     });
-    const claim = await submit(activity, { name: "J. Pike" });
+    const claim = await submit(activity);
     await call(`/api/hours/${String(claim.body.id)}/review`, {
       method: "POST",
       token: session.mentor,
@@ -238,9 +262,9 @@ describe("mentors reviewing hours", () => {
     expect(unknown.body.error).toBe("Student not found");
   });
 
-  it("does not create a student when rejecting", async () => {
+  it("does not add members when rejecting", async () => {
     const activity = await createActivity(session.impact);
-    const claim = await submit(activity, { name: "Reject Me Please" });
+    const claim = await submit(activity);
     await call(`/api/hours/${String(claim.body.id)}/review`, {
       method: "POST",
       token: session.mentor,
@@ -248,7 +272,7 @@ describe("mentors reviewing hours", () => {
     });
     const data = await call<Snapshot>("/api/data", { token: session.impact });
     const names = data.body.students.map((s: Student) => s.name);
-    expect(names).not.toContain("Reject Me Please");
+    expect(names.filter((n: string) => n === "Alex Chen")).toHaveLength(1);
   });
 
   it("answers 404 for a claim that does not exist", async () => {
@@ -258,5 +282,19 @@ describe("mentors reviewing hours", () => {
       body: { status: "approved" },
     });
     expect(reply.status).toBe(404);
+  });
+});
+
+describe("the roster behind the name picker", () => {
+  it("lists registered members by name with nothing else about them", async () => {
+    await registerStudent(session.mentor, "Zed Roster");
+    const roster = await call<{ id: number; name: string }[]>("/api/public/students", {
+      token: session.impact,
+    });
+    expect(roster.status).toBe(200);
+    expect(roster.body.map((s) => s.name)).toContain("Zed Roster");
+    for (const member of roster.body) expect(Object.keys(member).sort()).toEqual(["id", "name"]);
+    const names = roster.body.map((s) => s.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
   });
 });

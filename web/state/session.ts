@@ -11,7 +11,8 @@ function savedToken(): string | null {
 
 function savedViewer(): Viewer {
   if (!savedToken()) return "guest";
-  return sessionStorage.get(STORAGE_KEYS.role) === "mentor" ? "mentor" : "impact";
+  const role = sessionStorage.get(STORAGE_KEYS.role);
+  return role === "mentor" || role === "student" ? role : "impact";
 }
 
 export const token = signal<string | null>(savedToken());
@@ -19,6 +20,7 @@ export const viewer = signal<Viewer>(savedViewer());
 
 export const isSignedIn = computed(() => viewer.value !== "guest");
 export const isMentor = computed(() => viewer.value === "mentor");
+export const isStudent = computed(() => viewer.value === "student");
 
 export function rememberSignIn(nextToken: string, role: Role): void {
   sessionStorage.set(STORAGE_KEYS.token, nextToken);

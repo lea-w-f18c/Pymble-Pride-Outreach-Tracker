@@ -1,5 +1,5 @@
 // Pymble Pride Outreach Tracker API: a Cloudflare Worker with a D1 database.
-// Secrets (set in GitHub, pushed by the deploy workflow): IMPACT_CODE, MENTOR_CODE, LOCATIONIQ_KEY.
+// Secrets (set in GitHub, pushed by the deploy workflow): STUDENT_CODE, IMPACT_CODE, MENTOR_CODE, LOCATIONIQ_MAP_KEY.
 
 import { Hono } from "hono";
 import type { AppEnv } from "./env";
@@ -7,6 +7,7 @@ import { HttpError } from "./errors";
 import { authenticate, requireSignIn } from "./middleware/auth";
 import { corsFromEnv } from "./middleware/cors";
 import { activityRoutes } from "./routes/activities";
+import { groupRoutes } from "./routes/groups";
 import { peopleRoutes } from "./routes/people";
 import { plannerApp } from "./routes/planner";
 import { publicRoutes } from "./routes/public";
@@ -21,6 +22,7 @@ const api = new Hono<AppEnv>({ strict: false })
   .route("/public", publicRoutes)
   .route("/", reportRoutes)
   .route("/", activityRoutes)
+  .route("/", groupRoutes)
   .route("/", peopleRoutes)
   .route("/", plannerApp);
 

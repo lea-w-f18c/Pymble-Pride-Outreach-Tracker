@@ -1,6 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Stats } from "../src/shared/types";
-import { call, createActivity, seededTeamIds, signInBoth, type Session } from "./helpers";
+import {
+  call,
+  createActivity,
+  registerStudent,
+  seededTeamIds,
+  signInBoth,
+  type Session,
+} from "./helpers";
 
 let session: Session;
 let teams: { pride: number; bees: number };
@@ -20,7 +27,12 @@ async function claim(activityId: number, hours: number, teamIds: number[], name 
     method: "POST",
     ip: freshIp(),
     token: session.impact,
-    body: { activity_id: activityId, name, hours, team_ids: teamIds },
+    body: {
+      activity_id: activityId,
+      student_id: await registerStudent(session.mentor, name),
+      hours,
+      team_ids: teamIds,
+    },
   });
   return reply.body.id;
 }

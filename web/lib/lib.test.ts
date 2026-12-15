@@ -27,6 +27,8 @@ const activity = (over: Partial<Activity>): Activity => ({
   people_reached: 10,
   other_teams_helped: 0,
   location_text: null,
+  group_id: null,
+  pinned: false,
   status: "approved",
   comment: null,
   team_ids: [1],

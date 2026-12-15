@@ -2,7 +2,8 @@ import { useRef, useState } from "preact/hooks";
 import { EVIDENCE_KINDS, type EvidenceKind } from "../../../src/shared/constants";
 import type { Activity, Snapshot } from "../../../src/shared/types";
 import { EvidenceButtons } from "../../components/EvidenceButtons";
-import { Field, SelectField, TextField } from "../../components/form";
+import { Field, Select, SelectField, TextField } from "../../components/form";
+import { PinButton } from "../../components/PinButton";
 import { Card, Muted, Row, StatusTag, Tag } from "../../components/ui";
 import { client } from "../../lib/client";
 import { minutesByStudent } from "../../lib/derive";
@@ -74,10 +75,25 @@ function UploadForm({ activityId }: { activityId: number }) {
 
 export function ProjectCard({ activity, snapshot }: { activity: Activity; snapshot: Snapshot }) {
   const students = minutesByStudent(activity);
+  const { run, busy } = useAction();
+
+  const organise = (change: { group_id?: number | null; pinned?: boolean }) =>
+    run(async () => {
+      await client.organiseActivity(activity.id, change);
+      await reloadData();
+    });
   return (
     <Card>
       <div>
-        <h2 style={{ margin: 0 }}>{activity.name}</h2>
+        <div class="head">
+          <h2 style={{ margin: 0 }}>{activity.name}</h2>
+          <PinButton
+            pinned={activity.pinned}
+            name={activity.name}
+            disabled={busy}
+            onToggle={() => void organise({ pinned: !activity.pinned })}
+          />
+        </div>
         <Tag>{activity.type}</Tag> <StatusTag status={activity.status} />{" "}
         <Muted>{activity.date}</Muted>
       </div>
@@ -86,6 +102,16 @@ export function ProjectCard({ activity, snapshot }: { activity: Activity; snapsh
         {formatNumber(activity.people_reached)} people reached &middot; counts for{" "}
         {teamLabels(snapshot.teams, activity.team_ids) || "no team"}
       </p>
+      <Field label="Group">
+        <Select
+          value={activity.group_id ?? 0}
+          onChange={(id) => void organise({ group_id: id || null })}
+          options={[
+            { value: 0, label: "Not in a group" },
+            ...snapshot.groups.map((g) => ({ value: g.id, label: g.name })),
+          ]}
+        />
+      </Field>
       <h3>Students</h3>
       <div>
         {students.length > 0 ? (

@@ -5,7 +5,7 @@ import { ToastHost } from "./components/ToastHost";
 import { errorMessage } from "./lib/format";
 import { reloadData, snapshot } from "./state/data";
 import { route } from "./state/route";
-import { isSignedIn } from "./state/session";
+import { isSignedIn, isStudent } from "./state/session";
 import { flash } from "./state/toast";
 import { CalendarView } from "./views/CalendarView";
 import { ClaimsView } from "./views/ClaimsView";
@@ -43,7 +43,7 @@ function ViewHost({ retry }: { retry: () => void }) {
   const View = VIEWS[route.value.view];
   if (!View) return null;
   // Staff screens read the team snapshot, so wait for it (or offer a retry if loading failed).
-  if (isSignedIn.value && !snapshot.value && route.value.view !== "login") {
+  if (isSignedIn.value && !isStudent.value && !snapshot.value && route.value.view !== "login") {
     return (
       <div class="card narrow">
         <p>Could not load the team data.</p>

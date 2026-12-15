@@ -6,12 +6,13 @@ import { useAction } from "../lib/hooks";
 import { signIn } from "../state/auth";
 
 const ROLE_OPTIONS = [
+  { value: "student", label: "Student" },
   { value: "impact", label: "Impact team" },
   { value: "mentor", label: "Mentor" },
 ] as const satisfies readonly { value: Role; label: string }[];
 
 export function LoginView() {
-  const [role, setRole] = useState<Role>("impact");
+  const [role, setRole] = useState<Role>("student");
   const [code, setCode] = useState("");
   const { run, busy } = useAction();
 
@@ -19,7 +20,7 @@ export function LoginView() {
 
   return (
     <Card narrow>
-      <h2>Impact team or mentor sign in</h2>
+      <h2>Sign in</h2>
       <SelectField label="I am" value={role} options={ROLE_OPTIONS} onChange={setRole} />
       <TextField
         label="Code"

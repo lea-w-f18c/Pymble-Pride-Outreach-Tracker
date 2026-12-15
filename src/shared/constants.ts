@@ -1,8 +1,8 @@
-export const ROLES = ["impact", "mentor"] as const;
+export const ROLES = ["student", "impact", "mentor"] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Higher number = more access. */
-export const ROLE_LEVEL: Record<Role, number> = { impact: 1, mentor: 2 };
+export const ROLE_LEVEL: Record<Role, number> = { student: 0, impact: 1, mentor: 2 };
 
 export const PROGRAMS = ["FRC", "FTC", "FLL", "FGC", "Other"] as const;
 export type Program = (typeof PROGRAMS)[number];

@@ -105,6 +105,7 @@ describe("access control", () => {
     const routes: [string, string][] = [
       ["GET", "/api/config"],
       ["GET", "/api/public/teams"],
+      ["GET", "/api/public/students"],
       ["GET", "/api/public/activities"],
       ["POST", "/api/public/hours"],
       ["PATCH", "/api/public/hours/1"],
@@ -131,6 +132,54 @@ describe("access control", () => {
       expect(reply.status, `${method} ${path}`).toBe(401);
       expect(reply.body.error, `${method} ${path}`).toBe("Please sign in");
     }
+  });
+
+  it("lets a student log hours and nothing else", async () => {
+    const token = await signIn("student");
+    for (const path of ["/api/public/teams", "/api/public/students", "/api/public/activities"]) {
+      expect((await call(path, { token })).status, path).toBe(200);
+    }
+    const closed: [string, string][] = [
+      ["GET", "/api/config"],
+      ["GET", "/api/data"],
+      ["GET", "/api/stats"],
+      ["GET", "/api/tiles/1/0/0"],
+      ["GET", "/api/geocode?q=Sydney"],
+      ["GET", "/api/export/teams.csv"],
+      ["GET", "/api/evidence/1/file"],
+      ["POST", "/api/activities"],
+      ["PATCH", "/api/activities/1/organise"],
+      ["POST", "/api/hours/1/review"],
+      ["POST", "/api/students"],
+      ["DELETE", "/api/students/1"],
+      ["POST", "/api/teams"],
+      ["POST", "/api/helped-teams"],
+      ["POST", "/api/calendar"],
+      ["POST", "/api/groups"],
+      ["DELETE", "/api/groups/1"],
+      ["GET", "/api/nothing-here"],
+      ["GET", "/api/PUBLIC/teams"],
+    ];
+    for (const [method, path] of closed) {
+      expect((await call(path, { method, token })).status, `${method} ${path}`).toBe(403);
+    }
+  });
+
+  it("keeps the student code to the student role", async () => {
+    for (const role of ["impact", "mentor"]) {
+      const reply = await call("/api/login", {
+        method: "POST",
+        ip: "10.9.0.1",
+        body: { role, code: CODES.student },
+      });
+      expect(reply.status, role).toBe(401);
+    }
+    const staffCode = await call("/api/login", {
+      ip: "10.9.0.1",
+      method: "POST",
+      body: { role: "student", code: CODES.impact },
+    });
+    expect(staffCode.status).toBe(401);
   });
 
   it("treats a bad, empty or expired token the same as no token", async () => {

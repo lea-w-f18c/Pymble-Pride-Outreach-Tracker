@@ -9,6 +9,7 @@ import type {
   OwnEntry,
   PlannerKind,
   PublicActivity,
+  PublicStudent,
   Snapshot,
   Stats,
   SubmitHoursInput,
@@ -32,6 +33,7 @@ export const client = {
   // students (no sign-in)
   publicTeams: () => request<Team[]>("/api/public/teams"),
   publicActivities: () => request<PublicActivity[]>("/api/public/activities"),
+  publicStudents: () => request<PublicStudent[]>("/api/public/students"),
   submitHours: (input: SubmitHoursInput) => post<SubmitHoursResponse>("/api/public/hours", input),
   ownEntries: (entries: OwnClaimKey[]) => post<OwnEntry[]>("/api/public/mine", { entries }),
   editOwnHours: (id: number, input: EditHoursInput) =>
@@ -61,6 +63,13 @@ export const client = {
   exportCsv: (name: string) => requestBlob(`/api/export/${name}.csv`),
   mapTile: (z: number, x: number, y: number) =>
     requestBlob(`/api/tiles/${String(z)}/${String(x)}/${String(y)}`),
+
+  addGroup: (name: string) => post<{ id: number }>("/api/groups", { name }),
+  pinGroup: (id: number, pinned: boolean) =>
+    patch<{ ok: true }>(`/api/groups/${String(id)}`, { pinned }),
+  deleteGroup: (id: number) => remove(`/api/groups/${String(id)}`),
+  organiseActivity: (id: number, change: { group_id?: number | null; pinned?: boolean }) =>
+    patch<{ ok: true }>(`/api/activities/${String(id)}/organise`, change),
 
   addStudent: (name: string) => post<{ id: number }>("/api/students", { name }),
   deleteStudent: (id: number) => remove(`/api/students/${String(id)}`),

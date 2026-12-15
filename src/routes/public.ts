@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { all } from "../db/client";
+import { listPickableStudents } from "../db/students";
 import { listActiveTeams } from "../db/teams";
 import type { AppEnv } from "../env";
 import { idParam, parseBody } from "../lib/validate";
@@ -11,6 +12,8 @@ import type { PublicActivity } from "../shared/types";
 /** Hour claims and the lists behind them. Like everything else, these need a sign-in. */
 export const publicRoutes = new Hono<AppEnv>()
   .get("/teams", async (c) => c.json(await listActiveTeams(c.env.DB)))
+
+  .get("/students", async (c) => c.json(await listPickableStudents(c.env.DB)))
 
   .get("/activities", async (c) =>
     c.json(

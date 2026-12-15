@@ -18,7 +18,7 @@ const matches = async (code: string, secret: string | undefined): Promise<boolea
 
 /**
  * The Impact role accepts either code, since mentors can do everything the Impact team can.
- * The mentor role needs the mentor code. Wrong codes count towards a lock-out.
+ * The mentor role needs the mentor code, and students have their own. Wrong codes count towards a lock-out.
  */
 export async function signIn(
   env: Bindings,
@@ -34,11 +34,12 @@ export async function signIn(
     "Too many wrong codes. Try again in 10 minutes.",
   );
 
-  const [isMentor, isImpact] = await Promise.all([
+  const [isMentor, isImpact, isStudent] = await Promise.all([
     matches(code, env.MENTOR_CODE),
     matches(code, env.IMPACT_CODE),
+    matches(code, env.STUDENT_CODE),
   ]);
-  const allowed = requested === "mentor" ? isMentor : isImpact || isMentor;
+  const allowed = { mentor: isMentor, impact: isImpact || isMentor, student: isStudent }[requested];
   if (!allowed) {
     await recordUse(env.DB, caller, "login");
     return unauthorized("That code is not right");

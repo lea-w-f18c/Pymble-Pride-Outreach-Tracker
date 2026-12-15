@@ -563,3 +563,67 @@ th {
   background: var(--brand);
   color: var(--on);
 }
+
+/* name picker (autocomplete) */
+.pick {
+  position: relative;
+}
+.pick ul {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  margin: 2px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  max-height: 240px;
+  overflow: auto;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.pick li {
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pick li.on,
+.pick li:hover {
+  background: var(--brand);
+  color: var(--on);
+}
+.pick li.none {
+  cursor: default;
+  color: var(--mute);
+}
+.pick li.none:hover {
+  background: none;
+  color: var(--mute);
+}
+
+/* projects page: groups and pinning */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.head.group {
+  margin: 18px 0 8px;
+}
+.head.group h2 {
+  margin: 0;
+}
+button.pin {
+  background: none;
+  border: 0;
+  padding: 2px 6px;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--mute);
+}
+button.pin.on {
+  color: #f5b301;
+}
