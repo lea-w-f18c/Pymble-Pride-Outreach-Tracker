@@ -9,6 +9,7 @@ import type {
   OwnEntry,
   PlannerKind,
   PublicActivity,
+  PublicStudent,
   Snapshot,
   Stats,
   SubmitHoursInput,
@@ -32,6 +33,7 @@ export const client = {
   // students (no sign-in)
   publicTeams: () => request<Team[]>("/api/public/teams"),
   publicActivities: () => request<PublicActivity[]>("/api/public/activities"),
+  publicStudents: () => request<PublicStudent[]>("/api/public/students"),
   submitHours: (input: SubmitHoursInput) => post<SubmitHoursResponse>("/api/public/hours", input),
   ownEntries: (entries: OwnClaimKey[]) => post<OwnEntry[]>("/api/public/mine", { entries }),
   editOwnHours: (id: number, input: EditHoursInput) =>

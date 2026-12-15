@@ -29,13 +29,14 @@ export const findEntry = (db: D1Database, id: number): Promise<StoredEntry | nul
  */
 export async function createEntry(
   db: D1Database,
-  draft: EntryDraft & { submittedName: string; editKeyHash: string },
+  draft: EntryDraft & { studentId: number; submittedName: string; editKeyHash: string },
 ): Promise<number> {
   const [created] = await db.batch([
     prepare(
       db,
-      "INSERT INTO hour_entries(activity_id, submitted_name, minutes, note, edit_key_hash) VALUES (?,?,?,?,?)",
+      "INSERT INTO hour_entries(activity_id, student_id, submitted_name, minutes, note, edit_key_hash) VALUES (?,?,?,?,?,?)",
       draft.activityId,
+      draft.studentId,
       draft.submittedName,
       draft.minutes,
       draft.note,

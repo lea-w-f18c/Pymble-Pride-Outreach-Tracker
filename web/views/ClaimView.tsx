@@ -1,16 +1,17 @@
 import { useState } from "preact/hooks";
 import { ActivitySelect, DurationPicker, TeamChecklist, TextField } from "../components/form";
+import { StudentPicker } from "../components/StudentPicker";
 import { Card } from "../components/ui";
 import { client } from "../lib/client";
 import { useAction } from "../lib/hooks";
 import { rememberClaim } from "../lib/myClaims";
-import { publicActivities, publicTeams } from "../state/data";
+import { publicActivities, publicStudents, publicTeams } from "../state/data";
 import { flash } from "../state/toast";
 
-/** Students log hours here without signing in. */
+/** Log hours for a registered member. The name is picked from the roster a mentor keeps. */
 export function ClaimView() {
   const [activityId, setActivityId] = useState<number | null>(null);
-  const [name, setName] = useState("");
+  const [studentId, setStudentId] = useState<number | null>(null);
   const [minutes, setMinutes] = useState(0);
   const [teamIds, setTeamIds] = useState<number[]>([]);
   const [note, setNote] = useState("");
@@ -28,16 +29,20 @@ export function ClaimView() {
         flash("Choose an activity.", true);
         return;
       }
+      if (studentId === null) {
+        flash("Pick your name from the list.", true);
+        return;
+      }
       const sent = await client.submitHours({
         activity_id: chosenActivity,
-        name,
+        student_id: studentId,
         hours: minutes / 60,
         team_ids: teamIds,
         note,
       });
       rememberClaim({ id: sent.id, key: sent.key });
       flash("Sent. A mentor will check it. You can see it under My hours.");
-      setName("");
+      setStudentId(null);
       setMinutes(0);
       setTeamIds([]);
       setNote("");
@@ -55,12 +60,11 @@ export function ClaimView() {
         value={chosenActivity}
         onChange={setActivityId}
       />
-      <TextField
-        label="Your full name"
-        autoComplete="name"
-        maxLength={80}
-        value={name}
-        onChange={setName}
+      <StudentPicker
+        label="Your name"
+        students={publicStudents.value}
+        value={studentId}
+        onChange={setStudentId}
       />
       <DurationPicker minutes={minutes} onChange={setMinutes} />
       <TeamChecklist

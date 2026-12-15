@@ -185,6 +185,13 @@ export interface HoursInput {
 }
 
 export interface SubmitHoursInput extends HoursInput {
+  /** The registered member the hours are for. */
+  student_id: number;
+}
+
+/** A registered member, as shown in the name picker. Nothing else about them leaves the server. */
+export interface PublicStudent {
+  id: number;
   name: string;
 }
 

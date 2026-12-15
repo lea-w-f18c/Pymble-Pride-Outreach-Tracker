@@ -95,3 +95,17 @@ export async function createActivity(
   });
   return reply.body.id;
 }
+
+/** Registers a member (as a mentor would) and returns their id; an existing one is reused. */
+export async function registerStudent(mentorToken: string, name: string): Promise<number> {
+  const made = await call<{ id: number }>("/api/students", {
+    method: "POST",
+    token: mentorToken,
+    body: { name },
+  });
+  if (made.status === 201 || made.status === 200) return made.body.id;
+  const roster = await call<{ id: number; name: string }[]>("/api/public/students", {
+    token: mentorToken,
+  });
+  return roster.body.find((s) => s.name === name)?.id ?? 0;
+}

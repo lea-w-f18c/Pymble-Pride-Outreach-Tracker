@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import type { PublicActivity, Snapshot, Team } from "../../src/shared/types";
+import type { PublicActivity, PublicStudent, Snapshot, Team } from "../../src/shared/types";
 import { client } from "../lib/client";
 import { isSignedIn } from "./session";
 
@@ -8,6 +8,8 @@ export const snapshot = signal<Snapshot | null>(null);
 /** The lists behind the hour-claim form. */
 export const publicActivities = signal<PublicActivity[]>([]);
 export const publicTeams = signal<Team[]>([]);
+/** Registered members, for the name picker. */
+export const publicStudents = signal<PublicStudent[]>([]);
 /** True when the server can draw map tiles. The key itself stays on the server. */
 export const mapEnabled = signal(false);
 
@@ -18,6 +20,7 @@ export function clearData(): void {
   snapshot.value = null;
   publicActivities.value = [];
   publicTeams.value = [];
+  publicStudents.value = [];
   mapEnabled.value = false;
 }
 
@@ -27,10 +30,11 @@ export async function reloadData(): Promise<void> {
     clearData();
     return;
   }
-  const [data, activities, teams, config] = await Promise.all([
+  const [data, activities, teams, students, config] = await Promise.all([
     client.snapshot(),
     client.publicActivities(),
     client.publicTeams(),
+    client.publicStudents(),
     client.config().catch(() => ({ map_enabled: false })),
   ]);
   // Check again: the person may have signed out while these were loading.
@@ -38,5 +42,6 @@ export async function reloadData(): Promise<void> {
   snapshot.value = data;
   publicActivities.value = activities;
   publicTeams.value = teams;
+  publicStudents.value = students;
   mapEnabled.value = config.map_enabled;
 }

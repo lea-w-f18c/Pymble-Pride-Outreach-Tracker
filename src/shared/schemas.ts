@@ -102,7 +102,12 @@ const hoursFields = {
   note: text("Note", 0, 200).optional(),
 };
 
-export const submitHoursBody = z.object({ ...hoursFields, name: text("Your name", 2, 80) });
+/** A claim names a registered member by id; the server fills in their name from the roster. */
+const memberId = z.coerce.number({
+  error: "Choose your name from the list. If it is missing, ask a mentor to add you.",
+});
+
+export const submitHoursBody = z.object({ ...hoursFields, student_id: memberId });
 
 export const ownEntryKey = z.object({ key: z.preprocess(asString, z.string()) });
 export const editOwnHoursBody = ownEntryKey.extend(hoursFields);

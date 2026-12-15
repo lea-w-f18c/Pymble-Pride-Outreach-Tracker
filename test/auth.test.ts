@@ -105,6 +105,7 @@ describe("access control", () => {
     const routes: [string, string][] = [
       ["GET", "/api/config"],
       ["GET", "/api/public/teams"],
+      ["GET", "/api/public/students"],
       ["GET", "/api/public/activities"],
       ["POST", "/api/public/hours"],
       ["PATCH", "/api/public/hours/1"],

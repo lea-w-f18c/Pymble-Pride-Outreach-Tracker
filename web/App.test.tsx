@@ -36,6 +36,10 @@ const publicApi = {
     { id: 1, program: "FRC", number: "6510", name: "Pymble Pride" },
     { id: 2, program: "FTC", number: "23636", name: "Pymble Bees" },
   ],
+  "GET /api/public/students": () => [
+    { id: 5, name: "Ada Lovelace" },
+    { id: 6, name: "Alan Turing" },
+  ],
   "GET /api/config": () => ({ map_enabled: false }),
   "GET /api/data": () => ({
     role: "impact",
@@ -125,7 +129,8 @@ describe("hour claims (signed in)", () => {
     render(<App />);
     await screen.findByRole("heading", { name: "Log my hours" });
 
-    fireEvent.input(screen.getByLabelText("Your full name"), { target: { value: "Ada Lovelace" } });
+    fireEvent.input(screen.getByLabelText("Your name"), { target: { value: "ada" } });
+    fireEvent.mouseDown(await screen.findByRole("option", { name: "Ada Lovelace" }));
     fireEvent.change(screen.getByLabelText("Hours"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Minutes"), { target: { value: "30" } });
     fireEvent.click(screen.getByLabelText(/Pymble Pride/));
@@ -137,7 +142,7 @@ describe("hour claims (signed in)", () => {
     const sent = calls.find((c) => c.path === "/api/public/hours");
     expect(sent?.body).toEqual({
       activity_id: 7,
-      name: "Ada Lovelace",
+      student_id: 5,
       hours: 1.5,
       team_ids: [1],
       note: "",
@@ -145,7 +150,21 @@ describe("hour claims (signed in)", () => {
     expect(JSON.parse(localStorage.getItem("outreach-mine") ?? "[]")).toEqual([
       { id: 41, key: "secret-key" },
     ]);
-    expect(screen.getByLabelText<HTMLInputElement>("Your full name").value).toBe("");
+    expect(screen.getByLabelText<HTMLInputElement>("Your name").value).toBe("");
+  });
+
+  it("will not send a claim until a name is picked from the list", async () => {
+    const calls = fakeApi(publicApi);
+    render(<App />);
+    await screen.findByRole("heading", { name: "Log my hours" });
+    fireEvent.change(screen.getByLabelText("Hours"), { target: { value: "1" } });
+    fireEvent.click(screen.getByLabelText(/Pymble Pride/));
+    fireEvent.input(screen.getByLabelText("Your name"), { target: { value: "Not A Member" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("Pick your name from the list.");
+    });
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 
   it("refuses to send a claim with no time and says why", async () => {
@@ -167,6 +186,8 @@ describe("hour claims (signed in)", () => {
     });
     render(<App />);
     await screen.findByRole("heading", { name: "Log my hours" });
+    fireEvent.input(screen.getByLabelText("Your name"), { target: { value: "ada" } });
+    fireEvent.mouseDown(await screen.findByRole("option", { name: "Ada Lovelace" }));
     fireEvent.change(screen.getByLabelText("Hours"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
     await waitFor(() => {

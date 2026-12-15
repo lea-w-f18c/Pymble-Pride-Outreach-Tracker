@@ -9,7 +9,7 @@ import {
   updateOwnEntry,
   type StoredEntry,
 } from "../db/hours";
-import { findOrCreateStudent, studentExists } from "../db/students";
+import { findActiveStudent, findOrCreateStudent, studentExists } from "../db/students";
 import type { Bindings } from "../env";
 import { badRequest, notFound } from "../errors";
 import { randomToken, sha256Hex } from "../lib/crypto";
@@ -29,7 +29,7 @@ async function assertOpenActivity(db: D1Database, id: number): Promise<void> {
 }
 
 /**
- * A student submits a claim without signing in. They get back a private key which proves the
+ * A signed-in person submits a claim for a registered member. They get back a private key which proves the
  * claim is theirs when they later edit or withdraw it from the same device.
  */
 export async function submitHours(
@@ -47,11 +47,15 @@ export async function submitHours(
   );
   await assertOpenActivity(db, input.activity_id);
   await assertTeamsExist(db, "teams", input.team_ids);
+  const student =
+    (await findActiveStudent(db, input.student_id)) ??
+    badRequest("Choose your name from the list. If it is missing, ask a mentor to add you.");
 
   const key = randomToken();
   const id = await createEntry(db, {
     activityId: input.activity_id,
-    submittedName: input.name,
+    studentId: student.id,
+    submittedName: student.name,
     minutes: toMinutes(input.hours),
     note: input.note ?? "",
     teamIds: input.team_ids,

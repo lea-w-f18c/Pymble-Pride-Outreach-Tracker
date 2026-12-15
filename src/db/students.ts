@@ -1,4 +1,21 @@
-import { deleteRow, first, insert } from "./client";
+import { all, deleteRow, first, insert } from "./client";
+
+/** Registered, active members in name order: what the name picker offers. */
+export const listPickableStudents = (db: D1Database): Promise<{ id: number; name: string }[]> =>
+  all<{ id: number; name: string }>(
+    db,
+    "SELECT id, name FROM students WHERE active = 1 ORDER BY name COLLATE NOCASE",
+  );
+
+export const findActiveStudent = (
+  db: D1Database,
+  id: number,
+): Promise<{ id: number; name: string } | null> =>
+  first<{ id: number; name: string }>(
+    db,
+    "SELECT id, name FROM students WHERE id = ? AND active = 1",
+    id,
+  );
 
 export const studentExists = async (db: D1Database, id: number): Promise<boolean> =>
   (await first(db, "SELECT id FROM students WHERE id = ?", id)) !== null;
