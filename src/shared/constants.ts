@@ -1,6 +1,12 @@
 export const ROLES = ["student", "impact", "mentor"] as const;
 export type Role = (typeof ROLES)[number];
 
+/**
+ * Admin levels. An admin manages the list of accounts; a super admin also manages the admins.
+ * Super admins are only ever created by the first sign-in, never through the app.
+ */
+export const ADMIN_LEVEL = { none: 0, admin: 1, super: 2 } as const;
+
 /** Higher number = more access. */
 export const ROLE_LEVEL: Record<Role, number> = { student: 0, impact: 1, mentor: 2 };
 
@@ -35,6 +41,7 @@ export const EVIDENCE_MIME_TYPES: readonly string[] = [
 /** Rate limits: [maximum attempts, window in seconds]. */
 export const LIMITS = {
   login: { max: 5, windowSeconds: 600 },
+  loginPerUser: { max: 10, windowSeconds: 600 },
   hoursSubmit: { max: 20, windowSeconds: 3600 },
   hoursEdit: { max: 40, windowSeconds: 3600 },
 } as const;

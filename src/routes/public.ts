@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { all } from "../db/client";
-import { listPickableStudents } from "../db/students";
+import { findActiveStudent, listPickableStudents } from "../db/students";
+import { unauthorized } from "../errors";
 import { listActiveTeams } from "../db/teams";
 import type { AppEnv } from "../env";
 import { idParam, parseBody } from "../lib/validate";
@@ -13,7 +14,13 @@ import type { PublicActivity } from "../shared/types";
 export const publicRoutes = new Hono<AppEnv>()
   .get("/teams", async (c) => c.json(await listActiveTeams(c.env.DB)))
 
-  .get("/students", async (c) => c.json(await listPickableStudents(c.env.DB)))
+  // A student only ever sees themselves, so they cannot browse other members' names.
+  .get("/students", async (c) => {
+    const user = c.get("user") ?? unauthorized();
+    if (user.role !== "student") return c.json(await listPickableStudents(c.env.DB));
+    const self = user.studentId ? await findActiveStudent(c.env.DB, user.studentId) : null;
+    return c.json(self ? [self] : []);
+  })
 
   .get("/activities", async (c) =>
     c.json(
@@ -28,7 +35,12 @@ export const publicRoutes = new Hono<AppEnv>()
 
   .post("/hours", async (c) => {
     const input = await parseBody(c, submitHoursBody);
-    const result = await submitHours(c.env, await callerKey(c.req.raw), input);
+    const result = await submitHours(
+      c.env,
+      await callerKey(c.req.raw),
+      input,
+      c.get("user") ?? unauthorized(),
+    );
     return c.json({ ok: true, ...result }, 201);
   })
 

@@ -3,11 +3,10 @@ import type { Role } from "./shared/constants";
 /** Everything Cloudflare gives the Worker: bindings, variables and secrets. */
 export interface Bindings {
   DB: D1Database;
-  /** Sign-in code for students, who can only log their hours. Unset means students cannot sign in. */
-  STUDENT_CODE?: string;
-  /** Sign-in code for the Impact team. */
-  IMPACT_CODE?: string;
-  /** Sign-in code for mentors (a mentor code also works for the Impact role). */
+  /**
+   * Password for the very first sign-in: username "admin" with this password creates the first
+   * super admin, but only while there is no super admin yet. It does nothing after that.
+   */
   MENTOR_CODE?: string;
   /** Server-side LocationIQ key, used to turn place names into coordinates; falls back to the map key. */
   LOCATIONIQ_KEY?: string;
@@ -19,8 +18,20 @@ export interface Bindings {
   ALLOWED_ORIGIN?: string;
 }
 
+/** The signed-in person making a request. */
+export interface AuthUser {
+  id: number;
+  username: string;
+  role: Role;
+  /** 0 = none, 1 = admin, 2 = super admin. */
+  adminLevel: number;
+  /** The member record this account logs hours for, if any. */
+  studentId: number | null;
+}
+
 export interface Variables {
   /** Set by the auth middleware; null when the caller is not signed in. */
+  user: AuthUser | null;
   role: Role | null;
 }
 

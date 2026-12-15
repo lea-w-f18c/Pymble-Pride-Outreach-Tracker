@@ -7,6 +7,8 @@ import { reloadData, snapshot } from "./state/data";
 import { route } from "./state/route";
 import { isSignedIn, isStudent } from "./state/session";
 import { flash } from "./state/toast";
+import { AccountsView } from "./views/AccountsView";
+import { AccountView } from "./views/AccountView";
 import { CalendarView } from "./views/CalendarView";
 import { ClaimsView } from "./views/ClaimsView";
 import { ClaimView } from "./views/ClaimView";
@@ -37,6 +39,8 @@ const VIEWS: Record<string, ComponentType> = {
   work: WorkshopView,
   summary: SummaryView,
   docs: HelpView,
+  accounts: AccountsView,
+  account: AccountView,
 };
 
 function ViewHost({ retry }: { retry: () => void }) {

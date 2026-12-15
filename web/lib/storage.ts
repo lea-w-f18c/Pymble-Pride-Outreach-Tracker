@@ -36,4 +36,7 @@ export const STORAGE_KEYS = {
   claims: "outreach-mine",
   token: "outreach-token",
   role: "outreach-role",
+  username: "outreach-username",
+  adminLevel: "outreach-admin-level",
+  studentId: "outreach-student-id",
 } as const;

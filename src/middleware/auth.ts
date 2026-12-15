@@ -1,20 +1,22 @@
 import { defineMiddleware } from "hono/handler";
 import type { AppEnv } from "../env";
 import { forbidden, unauthorized } from "../errors";
-import { roleFromAuthorization } from "../services/session";
-import { ROLE_LEVEL, type Role } from "../shared/constants";
+import { userFromAuthorization } from "../services/session";
+import { ADMIN_LEVEL, ROLE_LEVEL, type Role } from "../shared/constants";
 
 /** Works out who is calling (from the Bearer token, if any) and stores it on the request. */
 export const authenticate = defineMiddleware<AppEnv>(async (c, next) => {
-  c.set("role", await roleFromAuthorization(c.env.DB, c.req.header("Authorization")));
+  const user = await userFromAuthorization(c.env.DB, c.req.header("Authorization"));
+  c.set("user", user);
+  c.set("role", user?.role ?? null);
   await next();
 });
 
 /** The only API paths a visitor who is not signed in may call. Everything else needs a sign-in. */
 const OPEN_PATHS: ReadonlySet<string> = new Set(["/api/login", "/api/logout"]);
 
-/** The only part of the API a student sign-in can use: logging hours and the lists behind that. */
-const STUDENT_PREFIX = "/api/public/";
+/** The only parts of the API a student can use: logging their hours, and their own account. */
+const STUDENT_PREFIXES = ["/api/public/", "/api/account/"];
 
 /**
  * Closes the whole API to anyone who is not signed in. It runs before every route (and before the
@@ -26,7 +28,7 @@ export const requireSignIn = defineMiddleware<AppEnv>(async (c, next) => {
   if (!OPEN_PATHS.has(path)) {
     const role = c.get("role");
     if (!role) return unauthorized();
-    if (role === "student" && !path.startsWith(STUDENT_PREFIX)) return forbidden();
+    if (role === "student" && !STUDENT_PREFIXES.some((p) => path.startsWith(p))) return forbidden();
   }
   await next();
 });
@@ -39,3 +41,11 @@ export const requireRole = (minimum: Role) =>
     if (ROLE_LEVEL[role] < ROLE_LEVEL[minimum]) return forbidden();
     await next();
   });
+
+/** Guards account management: admins and super admins only. */
+export const requireAdmin = defineMiddleware<AppEnv>(async (c, next) => {
+  const user = c.get("user");
+  if (!user) return unauthorized();
+  if (user.adminLevel < ADMIN_LEVEL.admin) return forbidden("Only an admin can do that");
+  await next();
+});

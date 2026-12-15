@@ -7,9 +7,9 @@ import { loginBody } from "../shared/schemas";
 
 export const sessionRoutes = new Hono<AppEnv>()
   .post("/login", async (c) => {
-    const { role, code } = await parseBody(c, loginBody);
+    const { username, password } = await parseBody(c, loginBody);
     const caller = await callerKey(c.req.raw);
-    return c.json(await signIn(c.env, caller, role, code));
+    return c.json(await signIn(c.env, caller, username, password));
   })
   .post("/logout", async (c) => {
     await signOut(c.env.DB, c.req.header("Authorization"));

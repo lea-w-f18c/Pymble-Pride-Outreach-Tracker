@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import type { Role } from "../src/shared/constants";
 import { forgetSignIn, rememberSignIn } from "./state/session";
 
 /** A tiny fake of the Worker API, so whole screens can be driven without a server. */
@@ -65,6 +66,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Pretends this browser already signed in, as the sign-in screen would have. */
+function signInAs(token: string, role: Role, adminLevel = 0): void {
+  rememberSignIn({
+    token,
+    role,
+    username: role + "-user",
+    admin_level: adminLevel,
+    student_id: role === "student" ? 7 : null,
+    expires_at: 1,
+  });
+}
+
 describe("signed out", () => {
   it("shows only the sign-in page and asks the server for nothing", async () => {
     const calls = fakeApi(publicApi);
@@ -88,7 +101,7 @@ describe("signed out", () => {
   });
 
   it("clears everything from memory and returns to sign-in when the server ends the session", async () => {
-    rememberSignIn("old-token", "impact");
+    signInAs("old-token", "impact");
     fakeApi({
       ...publicApi,
       "GET /api/data": () => Response.json({ error: "Please sign in" }, { status: 401 }),
@@ -102,7 +115,7 @@ describe("signed out", () => {
 
 describe("hour claims (signed in)", () => {
   beforeEach(() => {
-    rememberSignIn("t0ken", "impact");
+    signInAs("t0ken", "impact");
     location.hash = "#/claim";
   });
 
@@ -274,24 +287,33 @@ describe("staff sign-in", () => {
   it("signs in, shows the staff menu with the pending count, and signs out again", async () => {
     const calls = fakeApi({
       ...publicApi,
-      "POST /api/login": () => ({ token: "t0ken", role: "mentor", expires_at: 1 }),
+      "POST /api/login": () => ({
+        token: "t0ken",
+        role: "mentor",
+        username: "pat",
+        admin_level: 2,
+        student_id: null,
+        expires_at: 1,
+      }),
       "GET /api/data": () => snapshot,
       "POST /api/logout": () => ({ ok: true }),
     });
     location.hash = "#/login";
     render(<App />);
 
-    fireEvent.change(await screen.findByLabelText("I am"), { target: { value: "mentor" } });
-    fireEvent.input(screen.getByLabelText("Code"), { target: { value: "the-code" } });
+    fireEvent.input(await screen.findByLabelText("Username"), { target: { value: "pat" } });
+    fireEvent.input(screen.getByLabelText("Password"), { target: { value: "the-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("heading", { name: "Sessions" })).toBeTruthy();
     expect(calls.find((c) => c.path === "/api/login")?.body).toEqual({
-      role: "mentor",
-      code: "the-code",
+      username: "pat",
+      password: "the-password",
     });
     expect(screen.getByText("Library visit")).toBeTruthy();
-    expect(screen.getByText("Mentor")).toBeTruthy();
+    expect(screen.getByText("pat")).toBeTruthy();
+    expect(screen.getByText(/Super admin/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Accounts" })).toBeTruthy();
     expect(screen.getByTitle("Hour claims").textContent).toContain("1");
     expect(sessionStorage.getItem("outreach-token")).toBe("t0ken");
 
@@ -304,23 +326,25 @@ describe("staff sign-in", () => {
     expect(screen.queryByText("Ada Lovelace")).toBeNull();
   });
 
-  it("shows a wrong code as a message and stays on the sign-in screen", async () => {
+  it("shows a wrong password as a message and stays on the sign-in screen", async () => {
     fakeApi({
       ...publicApi,
-      "POST /api/login": () => Response.json({ error: "That code is not right" }, { status: 401 }),
+      "POST /api/login": () =>
+        Response.json({ error: "That username or password is not right" }, { status: 401 }),
     });
     location.hash = "#/login";
     render(<App />);
-    fireEvent.input(await screen.findByLabelText("Code"), { target: { value: "nope" } });
+    fireEvent.input(await screen.findByLabelText("Username"), { target: { value: "pat" } });
+    fireEvent.input(screen.getByLabelText("Password"), { target: { value: "nope" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toBe("That code is not right");
+      expect(screen.getByRole("status").textContent).toBe("That username or password is not right");
     });
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
   });
 
   it("lets a mentor approve a waiting claim", async () => {
-    rememberSignIn("t0ken", "mentor");
+    signInAs("t0ken", "mentor");
     const calls = fakeApi({
       ...publicApi,
       "GET /api/data": () => snapshot,
@@ -346,25 +370,29 @@ describe("student portal", () => {
   it("signs in as a student and shows only the hour screens", async () => {
     const calls = fakeApi({
       ...publicApi,
-      "POST /api/login": () => ({ token: "s0ken", role: "student", expires_at: 1 }),
+      "POST /api/login": () => ({
+        token: "s0ken",
+        role: "student",
+        username: "alex",
+        admin_level: 0,
+        student_id: 7,
+        expires_at: 1,
+      }),
     });
     render(<App />);
-    expect(await screen.findByLabelText<HTMLSelectElement>("I am")).toHaveProperty(
-      "value",
-      "student",
-    );
-    fireEvent.input(screen.getByLabelText("Code"), { target: { value: "class-code" } });
+    fireEvent.input(await screen.findByLabelText("Username"), { target: { value: "alex" } });
+    fireEvent.input(screen.getByLabelText("Password"), { target: { value: "class-pass" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("heading", { name: "Log my hours" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "My hours" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Sessions|Students|Projects|Map/ })).toBeNull();
-    expect(screen.getByText("Student", { selector: "b" })).toBeTruthy();
+    expect(screen.getByText("alex", { selector: "b" })).toBeTruthy();
     expect(calls.filter((c) => forbiddenForStudents.includes(c.path))).toEqual([]);
   });
 
   it("keeps a student in the portal whatever address is typed", async () => {
-    rememberSignIn("s0ken", "student");
+    signInAs("s0ken", "student");
     const calls = fakeApi(publicApi);
     for (const hash of ["#/sessions", "#/students", "#/claims", "#/login"]) {
       location.hash = hash;
@@ -413,7 +441,7 @@ describe("projects page", () => {
   });
 
   it("lists pinned sessions first, then groups, then the rest, and can pin and group", async () => {
-    rememberSignIn("t0ken", "impact");
+    signInAs("t0ken", "impact");
     const calls = fakeApi({
       ...publicApi,
       "GET /api/data": data,
@@ -443,5 +471,70 @@ describe("projects page", () => {
     await waitFor(() => {
       expect(calls.find((c) => c.path === "/api/groups/9")?.body).toEqual({ pinned: true });
     });
+  });
+});
+
+describe("accounts screen", () => {
+  const people = [
+    {
+      id: 1,
+      username: "boss",
+      role: "mentor",
+      admin_level: 2,
+      student_id: null,
+      student_name: null,
+      manageable: false,
+    },
+    {
+      id: 2,
+      username: "helper",
+      role: "mentor",
+      admin_level: 1,
+      student_id: null,
+      student_name: null,
+      manageable: true,
+    },
+    {
+      id: 3,
+      username: "ada",
+      role: "student",
+      admin_level: 0,
+      student_id: 5,
+      student_name: "Ada Lovelace",
+      manageable: true,
+    },
+  ];
+  const emptySnapshot = {
+    role: "mentor",
+    teams: [],
+    students: [],
+    helped_teams: [],
+    activities: [],
+    groups: [],
+    calendar: [],
+    tasks: [],
+    prints: [],
+  };
+
+  it("lets a super admin see everyone, with only the manageable ones editable", async () => {
+    signInAs("t0ken", "mentor", 2);
+    fakeApi({ ...publicApi, "GET /api/data": () => emptySnapshot, "GET /api/users": () => people });
+    location.hash = "#/accounts";
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Accounts" })).toBeTruthy();
+    expect(await screen.findByText("helper")).toBeTruthy();
+    expect(screen.getByText("Only they can change this")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2);
+    expect(screen.getByLabelText("New password for ada")).toBeTruthy();
+  });
+
+  it("hides Accounts from people who are not admins, even by address", async () => {
+    signInAs("t0ken", "mentor", 0);
+    const calls = fakeApi({ ...publicApi, "GET /api/data": () => emptySnapshot });
+    location.hash = "#/accounts";
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Sessions" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Accounts" })).toBeNull();
+    expect(calls.some((c) => c.path === "/api/users")).toBe(false);
   });
 });

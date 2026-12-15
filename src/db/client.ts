@@ -31,7 +31,7 @@ export const placeholders = (count: number): string => Array(count).fill("?").jo
  * schemas, which strip unknown keys.
  */
 export type WritableTable =
-  "activities" | "helped_teams" | "calendar_events" | "tasks" | "print_jobs";
+  "activities" | "helped_teams" | "calendar_events" | "tasks" | "print_jobs" | "users";
 
 export type Fields = Record<string, Param>;
 

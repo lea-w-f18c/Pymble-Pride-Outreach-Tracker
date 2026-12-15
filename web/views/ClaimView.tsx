@@ -6,6 +6,7 @@ import { client } from "../lib/client";
 import { useAction } from "../lib/hooks";
 import { rememberClaim } from "../lib/myClaims";
 import { publicActivities, publicStudents, publicTeams } from "../state/data";
+import { isStudent } from "../state/session";
 import { flash } from "../state/toast";
 
 /** Log hours for a registered member. The name is picked from the roster a mentor keeps. */
@@ -17,6 +18,8 @@ export function ClaimView() {
   const [note, setNote] = useState("");
   const { run, busy } = useAction();
 
+  // A student's account is tied to one member, so there is no name to pick.
+  const self = isStudent.value ? (publicStudents.value[0] ?? null) : null;
   const chosenActivity = activityId ?? publicActivities.value[0]?.id ?? null;
 
   const send = () =>
@@ -29,13 +32,13 @@ export function ClaimView() {
         flash("Choose an activity.", true);
         return;
       }
-      if (studentId === null) {
+      if (!isStudent.value && studentId === null) {
         flash("Pick your name from the list.", true);
         return;
       }
       const sent = await client.submitHours({
         activity_id: chosenActivity,
-        student_id: studentId,
+        ...(studentId === null ? {} : { student_id: studentId }),
         hours: minutes / 60,
         team_ids: teamIds,
         note,
@@ -60,12 +63,18 @@ export function ClaimView() {
         value={chosenActivity}
         onChange={setActivityId}
       />
-      <StudentPicker
-        label="Your name"
-        students={publicStudents.value}
-        value={studentId}
-        onChange={setStudentId}
-      />
+      {isStudent.value ? (
+        <p>
+          Logging hours as <b>{self?.name ?? "your account"}</b>
+        </p>
+      ) : (
+        <StudentPicker
+          label="Your name"
+          students={publicStudents.value}
+          value={studentId}
+          onChange={setStudentId}
+        />
+      )}
       <DurationPicker minutes={minutes} onChange={setMinutes} />
       <TeamChecklist
         label="Teams (tick every team it counts for)"

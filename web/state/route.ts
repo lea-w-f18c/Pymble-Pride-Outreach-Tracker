@@ -1,5 +1,5 @@
 import { computed, signal } from "@preact/signals";
-import { isSignedIn, isStudent } from "./session";
+import { isAdmin, isSignedIn, isStudent } from "./session";
 
 /** Every screen behind the sign-in. */
 export const VIEWS = [
@@ -15,13 +15,18 @@ export const VIEWS = [
   "cal",
   "work",
   "summary",
+  "accounts",
+  "account",
   "docs",
 ] as const;
 
 export type ViewId = (typeof VIEWS)[number] | "login";
 
 /** The student portal: logging hours and looking after them. The first is its home screen. */
-export const STUDENT_VIEWS: readonly string[] = ["claim", "mine"];
+export const STUDENT_VIEWS: readonly string[] = ["claim", "mine", "account"];
+
+/** Screens only admins see (the server refuses the data to anyone else anyway). */
+export const ADMIN_VIEWS: readonly string[] = ["accounts"];
 
 export interface Route {
   view: string;
@@ -47,7 +52,9 @@ window.addEventListener("hashchange", () => {
 export const route = computed<Route>(() => {
   if (!isSignedIn.value) return { view: "login", params: [] };
   const { view, params } = requested.value;
-  const known: readonly string[] = isStudent.value ? STUDENT_VIEWS : VIEWS;
+  const known: readonly string[] = isStudent.value
+    ? STUDENT_VIEWS
+    : VIEWS.filter((v) => isAdmin.value || !ADMIN_VIEWS.includes(v));
   if (known.includes(view)) return { view, params };
   return { view: isStudent.value ? "claim" : "sessions", params: [] };
 });

@@ -1,34 +1,35 @@
-import type { Role } from "../shared/constants";
+import type { AuthUser } from "../env";
 import { first, insert, run } from "./client";
 
 export async function createSession(
   db: D1Database,
   tokenHash: string,
-  role: Role,
+  userId: number,
   expiresAt: number,
 ): Promise<void> {
   await run(
     db,
-    "INSERT INTO auth_sessions(token_hash, role, expires_at) VALUES (?,?,?)",
+    "INSERT INTO auth_sessions(token_hash, user_id, expires_at) VALUES (?,?,?)",
     tokenHash,
-    role,
+    userId,
     expiresAt,
   );
 }
 
-export async function findSessionRole(
+/** Who a token belongs to. Their role and admin level are read now, so changes apply at once. */
+export const findSessionUser = (
   db: D1Database,
   tokenHash: string,
   now: number,
-): Promise<Role | null> {
-  const row = await first<{ role: Role }>(
+): Promise<AuthUser | null> =>
+  first<AuthUser>(
     db,
-    "SELECT role FROM auth_sessions WHERE token_hash = ? AND expires_at > ?",
+    `SELECT u.id, u.username, u.role, u.admin_level AS adminLevel, u.student_id AS studentId
+     FROM auth_sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ? AND s.expires_at > ?`,
     tokenHash,
     now,
   );
-  return row?.role ?? null;
-}
 
 export const deleteSession = (db: D1Database, tokenHash: string): Promise<void> =>
   run(db, "DELETE FROM auth_sessions WHERE token_hash = ?", tokenHash);
