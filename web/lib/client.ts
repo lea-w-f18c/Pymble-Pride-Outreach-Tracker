@@ -1,4 +1,4 @@
-import type { Role, Status } from "../../src/shared/constants";
+import type { Status } from "../../src/shared/constants";
 import type {
   ActivityInput,
   ConfigResponse,
@@ -16,6 +16,9 @@ import type {
   SubmitHoursResponse,
   Team,
   TeamInput,
+  UserChange,
+  UserInput,
+  UserSummary,
 } from "../../src/shared/types";
 import { request, requestBlob } from "./api";
 
@@ -26,7 +29,8 @@ const remove = (path: string) => request<{ ok: true }>(path, { method: "DELETE" 
 /** Every call the app makes to the Worker, with its request and response types in one place. */
 export const client = {
   // session
-  login: (role: Role, code: string) => post<LoginResponse>("/api/login", { role, code }),
+  login: (username: string, password: string) =>
+    post<LoginResponse>("/api/login", { username, password }),
   logout: () => post<{ ok: true }>("/api/logout"),
   config: () => request<ConfigResponse>("/api/config"),
 
@@ -74,6 +78,14 @@ export const client = {
     id: number,
     change: { group_id?: number | null; pinned?: boolean; description?: string },
   ) => patch<{ ok: true }>(`/api/activities/${String(id)}/organise`, change),
+
+  users: () => request<UserSummary[]>("/api/users"),
+  addUser: (input: UserInput) => post<{ id: number }>("/api/users", input),
+  changeUser: (id: number, change: UserChange) =>
+    patch<{ ok: true }>(`/api/users/${String(id)}`, change),
+  deleteUser: (id: number) => remove(`/api/users/${String(id)}`),
+  changePassword: (current_password: string, new_password: string) =>
+    post<{ ok: true }>("/api/account/password", { current_password, new_password }),
 
   addStudent: (name: string) => post<{ id: number }>("/api/students", { name }),
   deleteStudent: (id: number) => remove(`/api/students/${String(id)}`),

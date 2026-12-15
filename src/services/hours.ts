@@ -10,7 +10,7 @@ import {
   type StoredEntry,
 } from "../db/hours";
 import { findActiveStudent, findOrCreateStudent, studentExists } from "../db/students";
-import type { Bindings } from "../env";
+import type { AuthUser, Bindings } from "../env";
 import { badRequest, notFound } from "../errors";
 import { randomToken, sha256Hex } from "../lib/crypto";
 import { LIMITS, type Status } from "../shared/constants";
@@ -29,13 +29,14 @@ async function assertOpenActivity(db: D1Database, id: number): Promise<void> {
 }
 
 /**
- * A signed-in person submits a claim for a registered member. They get back a private key which proves the
+ * A signed-in person submits a claim for a registered member (a student: only themselves). They get back a private key which proves the
  * claim is theirs when they later edit or withdraw it from the same device.
  */
 export async function submitHours(
   env: Bindings,
   caller: string,
   input: SubmitInput,
+  actor: AuthUser,
 ): Promise<{ id: number; key: string }> {
   const db = env.DB;
   await assertNotLimited(
@@ -47,8 +48,10 @@ export async function submitHours(
   );
   await assertOpenActivity(db, input.activity_id);
   await assertTeamsExist(db, "teams", input.team_ids);
+  // A student can only log for themselves; staff choose the member.
+  const memberId = actor.role === "student" ? actor.studentId : input.student_id;
   const student =
-    (await findActiveStudent(db, input.student_id)) ??
+    (memberId ? await findActiveStudent(db, memberId) : null) ??
     badRequest("Choose your name from the list. If it is missing, ask a mentor to add you.");
 
   const key = randomToken();

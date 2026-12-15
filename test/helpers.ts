@@ -1,11 +1,9 @@
 import { exports } from "cloudflare:workers";
 import type { Role } from "../src/shared/constants";
 
-export const CODES = {
-  student: "test-student-code",
-  impact: "test-impact-code",
-  mentor: "test-mentor-code",
-} as const;
+/** The first sign-in: username "admin" with the MENTOR_CODE secret creates the first super admin. */
+export const FIRST_ADMIN = { username: "admin", password: "test-mentor-code" } as const;
+export const PASSWORD = "correct-horse-battery";
 
 interface Options {
   method?: string;
@@ -54,12 +52,56 @@ export async function call<T = Record<string, unknown>>(
   return { status: response.status, headers: response.headers, body: parsed as T };
 }
 
-export async function signIn(role: Role): Promise<string> {
-  const reply = await call<{ token: string }>("/api/login", {
-    method: "POST",
-    body: { role, code: CODES[role] },
-  });
+let nextAddress = 1;
+
+/** Each call comes from its own made-up address unless one is given, so lock-outs stay in their own test. */
+export async function login(
+  username: string,
+  password: string,
+  ip = "10.200." + String(Math.floor(nextAddress / 250)) + "." + String(nextAddress++ % 250),
+) {
+  return call<{
+    token: string;
+    role: Role;
+    username: string;
+    admin_level: number;
+    student_id: number | null;
+  }>("/api/login", { method: "POST", ip, body: { username, password } });
+}
+
+let adminToken = "";
+
+/** The super admin (a mentor). Created by the first sign-in. */
+async function superAdmin(): Promise<string> {
+  const reply = await login(FIRST_ADMIN.username, FIRST_ADMIN.password);
   return reply.body.token;
+}
+
+/** Makes an account (as the super admin) if it does not exist yet. */
+export async function makeAccount(
+  username: string,
+  role: Role,
+  extra: Record<string, unknown> = {},
+): Promise<void> {
+  adminToken = await superAdmin();
+  await call("/api/users", {
+    method: "POST",
+    token: adminToken,
+    body: { username, password: PASSWORD, role, ...extra },
+  });
+}
+
+/** A signed-in token for a ready-made account of that role (mentor = the super admin). */
+export async function signIn(role: Role): Promise<string> {
+  if (role === "mentor") return superAdmin();
+  if (role === "impact") {
+    await makeAccount("impact-user", "impact");
+    return (await login("impact-user", PASSWORD)).body.token;
+  }
+  const token = await superAdmin();
+  const member = await registerStudent(token, "Test Student");
+  await makeAccount("test-student", "student", { student_id: member });
+  return (await login("test-student", PASSWORD)).body.token;
 }
 
 export interface Session {

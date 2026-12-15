@@ -1,38 +1,38 @@
 import { useState } from "preact/hooks";
-import type { Role } from "../../src/shared/constants";
 import { Card } from "../components/ui";
-import { SelectField, TextField } from "../components/form";
+import { TextField } from "../components/form";
 import { useAction } from "../lib/hooks";
 import { signIn } from "../state/auth";
 
-const ROLE_OPTIONS = [
-  { value: "student", label: "Student" },
-  { value: "impact", label: "Impact team" },
-  { value: "mentor", label: "Mentor" },
-] as const satisfies readonly { value: Role; label: string }[];
-
 export function LoginView() {
-  const [role, setRole] = useState<Role>("student");
-  const [code, setCode] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const { run, busy } = useAction();
 
-  const submit = () => run(() => signIn(role, code));
+  const submit = () => run(() => signIn(username, password));
 
   return (
     <Card narrow>
       <h2>Sign in</h2>
-      <SelectField label="I am" value={role} options={ROLE_OPTIONS} onChange={setRole} />
       <TextField
-        label="Code"
+        label="Username"
+        autoComplete="username"
+        maxLength={30}
+        value={username}
+        onChange={setUsername}
+      />
+      <TextField
+        label="Password"
         type="password"
-        autoComplete="off"
-        value={code}
-        onChange={setCode}
+        autoComplete="current-password"
+        value={password}
+        onChange={setPassword}
         onEnter={() => void submit()}
       />
       <button class="p" disabled={busy} onClick={() => void submit()}>
         Sign in
       </button>
+      <p class="mute">Forgot your password? Ask an admin to reset it.</p>
     </Card>
   );
 }

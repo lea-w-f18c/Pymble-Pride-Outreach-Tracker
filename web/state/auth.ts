@@ -1,13 +1,12 @@
-import type { Role } from "../../src/shared/constants";
 import { configureApi } from "../lib/api";
 import { client } from "../lib/client";
 import { clearData, reloadData } from "./data";
 import { navigate } from "./route";
 import { forgetSignIn, rememberSignIn, token } from "./session";
 
-export async function signIn(role: Role, code: string): Promise<void> {
-  const result = await client.login(role, code);
-  rememberSignIn(result.token, result.role);
+export async function signIn(username: string, password: string): Promise<void> {
+  const result = await client.login(username, password);
+  rememberSignIn(result);
   await reloadData();
   navigate(result.role === "student" ? "claim" : "sessions");
 }

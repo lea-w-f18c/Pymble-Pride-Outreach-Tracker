@@ -18,8 +18,6 @@ export default defineConfig(async () => {
                 outboundService: () => new Response("no network in tests", { status: 503 }),
                 bindings: {
                   TEST_MIGRATIONS: migrations,
-                  STUDENT_CODE: "test-student-code",
-                  IMPACT_CODE: "test-impact-code",
                   MENTOR_CODE: "test-mentor-code",
                   LOCATIONIQ_MAP_KEY: "test-secret-map-key",
                 },

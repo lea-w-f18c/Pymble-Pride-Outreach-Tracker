@@ -3,8 +3,8 @@ import { pendingClaimCount } from "../lib/derive";
 import { NAV } from "../nav";
 import { signOut } from "../state/auth";
 import { snapshot } from "../state/data";
-import { navigate, route, STUDENT_VIEWS } from "../state/route";
-import { isSignedIn, viewer } from "../state/session";
+import { ADMIN_VIEWS, navigate, route, STUDENT_VIEWS } from "../state/route";
+import { isAdmin, isSignedIn, me, viewer } from "../state/session";
 import { cycleTheme, menuOpen, setTheme, theme, THEMES, toggleMini } from "../state/theme";
 import { Icon } from "./Icon";
 
@@ -15,7 +15,9 @@ const THEME_LABELS = { light: "Light", dark: "Dark", device: "Device" } as const
 export function Sidebar() {
   const signedIn = isSignedIn.value;
   const allowed = NAV.filter(
-    (item) => viewer.value !== "student" || STUDENT_VIEWS.includes(item.view),
+    (item) =>
+      (viewer.value !== "student" || STUDENT_VIEWS.includes(item.view)) &&
+      (isAdmin.value || !ADMIN_VIEWS.includes(item.view)),
   );
   const items = signedIn ? allowed : [];
   const pending = pendingClaimCount(snapshot.value);
@@ -70,7 +72,16 @@ export function Sidebar() {
             {signedIn ? (
               <>
                 <div>
-                  Signed in as <b>{ROLE_LABELS[viewer.value]}</b>
+                  Signed in as <b>{me.value.username}</b>
+                  <br />
+                  <span class="mute">
+                    {ROLE_LABELS[viewer.value]}
+                    {me.value.adminLevel >= 2
+                      ? " · Super admin"
+                      : me.value.adminLevel === 1
+                        ? " · Admin"
+                        : ""}
+                  </span>
                 </div>
                 <button
                   class="s"

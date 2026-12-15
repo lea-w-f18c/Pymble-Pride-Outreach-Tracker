@@ -162,7 +162,37 @@ export interface Stats {
 export interface LoginResponse {
   token: string;
   role: Role;
+  username: string;
+  /** 0 = none, 1 = admin, 2 = super admin. */
+  admin_level: number;
+  student_id: number | null;
   expires_at: number;
+}
+
+/** One row of the accounts list. `manageable` says whether the viewer may change or remove it. */
+export interface UserSummary {
+  id: number;
+  username: string;
+  role: Role;
+  admin_level: number;
+  student_id: number | null;
+  student_name: string | null;
+  manageable: boolean;
+}
+
+export interface UserInput {
+  username: string;
+  password: string;
+  role: Role;
+  admin_level?: number;
+  student_id?: number | null;
+}
+
+export interface UserChange {
+  role?: Role;
+  admin_level?: number;
+  password?: string;
+  student_id?: number | null;
 }
 
 export interface ConfigResponse {
@@ -198,7 +228,7 @@ export interface HoursInput {
 
 export interface SubmitHoursInput extends HoursInput {
   /** The registered member the hours are for. */
-  student_id: number;
+  student_id?: number;
 }
 
 /** A registered member, as shown in the name picker. Nothing else about them leaves the server. */

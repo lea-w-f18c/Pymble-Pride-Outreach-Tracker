@@ -1,55 +1,56 @@
 import { describe, expect, it } from "vitest";
-import { CODES, call, signIn, signInBoth } from "./helpers";
+import { PASSWORD, call, login, makeAccount, signIn, signInBoth } from "./helpers";
 
 describe("sign-in", () => {
-  it("accepts the impact code for the impact role and returns a usable token", async () => {
-    const reply = await call<{ token: string; role: string; expires_at: number }>("/api/login", {
-      method: "POST",
-      body: { role: "impact", code: CODES.impact },
-    });
+  it("signs in with a username and password and returns a usable token", async () => {
+    await makeAccount("impact-user", "impact");
+    const reply = await login("impact-user", PASSWORD);
     expect(reply.status).toBe(200);
     expect(reply.body.role).toBe("impact");
+    expect(reply.body.username).toBe("impact-user");
+    expect(reply.body.admin_level).toBe(0);
     expect(reply.body.token).toHaveLength(64);
-
-    const data = await call("/api/data", { token: reply.body.token });
-    expect(data.status).toBe(200);
+    expect((await call("/api/data", { token: reply.body.token })).status).toBe(200);
   });
 
-  it("lets a mentor code sign in as impact too", async () => {
-    const reply = await call("/api/login", {
-      method: "POST",
-      body: { role: "impact", code: CODES.mentor },
-    });
-    expect(reply.status).toBe(200);
+  it("ignores the case of a username", async () => {
+    await makeAccount("Impact-User", "impact");
+    expect((await login("IMPACT-user", PASSWORD)).status).toBe(200);
   });
 
-  it("does not let the impact code sign in as mentor", async () => {
-    const reply = await call<{ error: string }>("/api/login", {
-      method: "POST",
-      body: { role: "mentor", code: CODES.impact },
-    });
-    expect(reply.status).toBe(401);
-    expect(reply.body.error).toBe("That code is not right");
+  it("gives the same answer for a wrong password and an unknown username", async () => {
+    await makeAccount("impact-user", "impact");
+    const wrong = await login("impact-user", "not-the-password");
+    const unknown = await login("nobody-here", PASSWORD);
+    expect(wrong.status).toBe(401);
+    expect(unknown.status).toBe(401);
+    expect(wrong.body).toEqual(unknown.body);
+    expect((wrong.body as unknown as { error: string }).error).toBe(
+      "That username or password is not right",
+    );
   });
 
-  it("rejects a wrong code and an empty code", async () => {
-    for (const code of ["nope", ""]) {
-      const reply = await call("/api/login", { method: "POST", body: { role: "impact", code } });
-      expect(reply.status).toBe(401);
+  it("rejects an empty username and password", async () => {
+    expect((await login("", "")).status).toBe(401);
+  });
+
+  it("locks an address out after five wrong passwords without affecting other addresses", async () => {
+    await makeAccount("impact-user", "impact");
+    for (let i = 0; i < 5; i++) {
+      expect((await login("impact-user", "wrong-" + String(i), "10.0.0.1")).status).toBe(401);
     }
+    const locked = await login("impact-user", PASSWORD, "10.0.0.1");
+    expect(locked.status).toBe(429);
+    expect((locked.body as unknown as { error: string }).error).toMatch(/Too many wrong attempts/);
+    expect((await login("impact-user", PASSWORD, "10.0.0.2")).status).toBe(200);
   });
 
-  it("locks an address out after five wrong codes without affecting other addresses", async () => {
-    const attempt = (ip: string, code: string) =>
-      call<{ error: string }>("/api/login", { method: "POST", ip, body: { role: "impact", code } });
-
-    for (let i = 0; i < 5; i++) expect((await attempt("10.0.0.1", "wrong")).status).toBe(401);
-
-    const locked = await attempt("10.0.0.1", CODES.impact);
-    expect(locked.status).toBe(429);
-    expect(locked.body.error).toMatch(/Too many wrong codes/);
-
-    expect((await attempt("10.0.0.2", CODES.impact)).status).toBe(200);
+  it("slows guessing at one account from many addresses", async () => {
+    await makeAccount("target-user", "impact");
+    for (let i = 0; i < 10; i++) {
+      await login("target-user", "wrong", "10.1.0." + String(i));
+    }
+    expect((await login("target-user", PASSWORD, "10.1.1.1")).status).toBe(429);
   });
 
   it("rejects a body that is not JSON", async () => {
@@ -122,6 +123,11 @@ describe("access control", () => {
       ["POST", "/api/teams"],
       ["POST", "/api/helped-teams"],
       ["POST", "/api/calendar"],
+      ["GET", "/api/users"],
+      ["POST", "/api/users"],
+      ["PATCH", "/api/users/1"],
+      ["DELETE", "/api/users/1"],
+      ["POST", "/api/account/password"],
       ["GET", "/api/nothing-here"],
       ["GET", "/api/public/teams/"],
       ["GET", "/api/PUBLIC/teams"],
@@ -157,29 +163,15 @@ describe("access control", () => {
       ["POST", "/api/calendar"],
       ["POST", "/api/groups"],
       ["DELETE", "/api/groups/1"],
+      ["GET", "/api/users"],
+      ["POST", "/api/users"],
+      ["DELETE", "/api/users/1"],
       ["GET", "/api/nothing-here"],
       ["GET", "/api/PUBLIC/teams"],
     ];
     for (const [method, path] of closed) {
       expect((await call(path, { method, token })).status, `${method} ${path}`).toBe(403);
     }
-  });
-
-  it("keeps the student code to the student role", async () => {
-    for (const role of ["impact", "mentor"]) {
-      const reply = await call("/api/login", {
-        method: "POST",
-        ip: "10.9.0.1",
-        body: { role, code: CODES.student },
-      });
-      expect(reply.status, role).toBe(401);
-    }
-    const staffCode = await call("/api/login", {
-      ip: "10.9.0.1",
-      method: "POST",
-      body: { role: "student", code: CODES.impact },
-    });
-    expect(staffCode.status).toBe(401);
   });
 
   it("treats a bad, empty or expired token the same as no token", async () => {
@@ -192,9 +184,11 @@ describe("access control", () => {
   });
 
   it("lets only login and logout through without a sign-in", async () => {
-    const wrong = await call("/api/login", { method: "POST", body: { role: "impact", code: "x" } });
-    expect(wrong.status).toBe(401); // refused for the wrong code, not because the route is closed
-    expect((wrong.body as { error: string }).error).toBe("That code is not right");
+    const wrong = await login("someone", "x");
+    expect(wrong.status).toBe(401); // refused for the wrong password, not because the route is closed
+    expect((wrong.body as unknown as { error: string }).error).toBe(
+      "That username or password is not right",
+    );
     expect((await call("/api/logout", { method: "POST" })).status).toBe(200);
   });
 

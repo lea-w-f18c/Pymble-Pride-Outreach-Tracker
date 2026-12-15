@@ -68,8 +68,53 @@ const reviewStatus = oneOf(STATUSES, "Bad status");
 // ---------- sign-in ----------
 
 export const loginBody = z.object({
-  role: z.enum(ROLES).catch("impact"),
-  code: z.preprocess(asString, z.string()),
+  username: z.preprocess(asString, z.string().trim()),
+  password: z.preprocess(asString, z.string()),
+});
+
+// ---------- accounts ----------
+
+const username = z.preprocess(
+  asString,
+  z
+    .string()
+    .trim()
+    .min(3, "Username must be 3 to 30 characters")
+    .max(30, "Username must be 3 to 30 characters")
+    .regex(/^[A-Za-z0-9._-]+$/, "Username can use letters, numbers, dots, dashes and underscores"),
+);
+
+const password = z.preprocess(
+  asString,
+  z
+    .string()
+    .min(8, "Password must be 8 to 100 characters")
+    .max(100, "Password must be 8 to 100 characters"),
+);
+
+const accountRole = z.enum(ROLES, { error: "Role must be student, impact or mentor" });
+/** Only 0 or 1 can be set. Super admin (2) is never granted through the app. */
+const adminLevel = z.number({ error: "Bad admin level" }).int().min(0).max(1);
+const linkedMember = z.number().int().nullable();
+
+export const createUserBody = z.object({
+  username,
+  password,
+  role: accountRole,
+  admin_level: adminLevel.optional(),
+  student_id: linkedMember.optional(),
+});
+
+export const updateUserBody = z.object({
+  role: accountRole.optional(),
+  admin_level: adminLevel.optional(),
+  password: password.optional(),
+  student_id: linkedMember.optional(),
+});
+
+export const changePasswordBody = z.object({
+  current_password: z.preprocess(asString, z.string()),
+  new_password: password,
 });
 
 // ---------- activities ----------
@@ -107,7 +152,8 @@ const memberId = z.coerce.number({
   error: "Choose your name from the list. If it is missing, ask a mentor to add you.",
 });
 
-export const submitHoursBody = z.object({ ...hoursFields, student_id: memberId });
+/** Students always log for themselves, so only staff need to send student_id. */
+export const submitHoursBody = z.object({ ...hoursFields, student_id: memberId.optional() });
 
 export const ownEntryKey = z.object({ key: z.preprocess(asString, z.string()) });
 export const editOwnHoursBody = ownEntryKey.extend(hoursFields);

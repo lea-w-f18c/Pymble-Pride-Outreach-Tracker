@@ -20,5 +20,7 @@ export const NAV: readonly NavItem[] = [
   { view: "cal", label: "Calendar", icon: "cal" },
   { view: "work", label: "Workshop", icon: "work" },
   { view: "summary", label: "Summary", icon: "summary" },
+  { view: "accounts", label: "Accounts", icon: "accounts" },
+  { view: "account", label: "My account", icon: "account" },
   { view: "docs", label: "Help", icon: "docs" },
 ];
