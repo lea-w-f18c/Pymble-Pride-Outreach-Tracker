@@ -154,7 +154,8 @@ export interface LoginResponse {
 }
 
 export interface ConfigResponse {
-  map_key: string | null;
+  /** True when the Worker has a LocationIQ key, so the map can draw tiles through it. */
+  map_enabled: boolean;
 }
 
 export interface SubmitHoursResponse {

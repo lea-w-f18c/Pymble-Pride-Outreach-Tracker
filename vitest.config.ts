@@ -18,6 +18,7 @@ export default defineConfig(async () => {
                   TEST_MIGRATIONS: migrations,
                   IMPACT_CODE: "test-impact-code",
                   MENTOR_CODE: "test-mentor-code",
+                  LOCATIONIQ_MAP_KEY: "test-secret-map-key",
                 },
               },
             }),

@@ -8,8 +8,8 @@ export const snapshot = signal<Snapshot | null>(null);
 /** What students see before signing in. */
 export const publicActivities = signal<PublicActivity[]>([]);
 export const publicTeams = signal<Team[]>([]);
-/** Key for map tiles, or null when the map is not set up. */
-export const mapKey = signal<string | null>(null);
+/** True when the server can draw map tiles. The key itself stays on the server. */
+export const mapEnabled = signal(false);
 
 /** Refreshes whichever data the current viewer is allowed to see. */
 export async function reloadData(): Promise<void> {
@@ -24,8 +24,8 @@ export async function reloadData(): Promise<void> {
     publicActivities.value = activities;
     publicTeams.value = teams;
   }
-  mapKey.value = await client.config().then(
-    (config) => config.map_key,
-    () => null,
+  mapEnabled.value = await client.config().then(
+    (config) => config.map_enabled,
+    () => false,
   );
 }
