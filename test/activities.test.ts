@@ -154,6 +154,7 @@ describe("reviewing and deleting", () => {
     const claim = await call<{ id: number }>("/api/public/hours", {
       method: "POST",
       ip: "10.1.0.1",
+      token: session.impact,
       body: { activity_id: id, name: "Sam Rowe", hours: 1, team_ids: [teams.pride] },
     });
     expect(claim.status).toBe(201);

@@ -1,10 +1,13 @@
 import { computed, signal } from "@preact/signals";
-import { isStaff } from "./session";
+import { isSignedIn } from "./session";
 
-export const STAFF_VIEWS = [
+/** Every screen behind the sign-in. */
+export const VIEWS = [
   "quick",
   "sessions",
   "claims",
+  "claim",
+  "mine",
   "projects",
   "students",
   "teams",
@@ -14,9 +17,8 @@ export const STAFF_VIEWS = [
   "summary",
   "docs",
 ] as const;
-export const STUDENT_VIEWS = ["claim", "mine", "docs"] as const;
 
-export type ViewId = (typeof STAFF_VIEWS)[number] | (typeof STUDENT_VIEWS)[number] | "login";
+export type ViewId = (typeof VIEWS)[number] | "login";
 
 export interface Route {
   view: string;
@@ -34,14 +36,15 @@ window.addEventListener("hashchange", () => {
   requested.value = parseHash(location.hash);
 });
 
-const defaultView = computed<ViewId>(() => (isStaff.value ? "sessions" : "claim"));
-
-/** The route to show: the requested one if this viewer may see it, otherwise their home view. */
+/**
+ * The route to show. Nobody who is signed out can reach any screen but the sign-in page, whatever
+ * is in the address bar. Once signed in, an unknown address (or "#/login") goes to the home view.
+ */
 export const route = computed<Route>(() => {
+  if (!isSignedIn.value) return { view: "login", params: [] };
   const { view, params } = requested.value;
-  const allowed: readonly string[] = isStaff.value ? STAFF_VIEWS : STUDENT_VIEWS;
-  if (view === "login" || allowed.includes(view)) return { view, params };
-  return { view: defaultView.value, params: [] };
+  const known: readonly string[] = VIEWS;
+  return known.includes(view) ? { view, params } : { view: "sessions", params: [] };
 });
 
 export function navigate(view: ViewId, ...params: (string | number)[]): void {

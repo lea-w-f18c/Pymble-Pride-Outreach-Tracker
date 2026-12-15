@@ -56,7 +56,7 @@ describe("toCsv", () => {
 
 describe("config and geocoding", () => {
   it("says the map is available without ever revealing a key", async () => {
-    const reply = await call("/api/config");
+    const reply = await call("/api/config", { token: session.impact });
     expect(reply.body).toEqual({ map_enabled: true });
     expect(JSON.stringify(reply.body)).not.toContain("test-secret-map-key");
   });

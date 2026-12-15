@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODES, call, signIn } from "./helpers";
+import { CODES, call, signIn, signInBoth } from "./helpers";
 
 describe("sign-in", () => {
   it("accepts the impact code for the impact role and returns a usable token", async () => {
@@ -100,19 +100,71 @@ describe("access control", () => {
     }
   });
 
-  it("serves the public routes without signing in", async () => {
-    expect((await call("/api/public/teams")).status).toBe(200);
-    expect((await call("/api/public/activities")).status).toBe(200);
-    expect((await call("/api/config")).status).toBe(200);
+  it("closes every API route to anyone who is not signed in", async () => {
+    // Every route the app has, with the right method, plus ones that do not exist.
+    const routes: [string, string][] = [
+      ["GET", "/api/config"],
+      ["GET", "/api/public/teams"],
+      ["GET", "/api/public/activities"],
+      ["POST", "/api/public/hours"],
+      ["PATCH", "/api/public/hours/1"],
+      ["DELETE", "/api/public/hours/1"],
+      ["POST", "/api/public/mine"],
+      ["GET", "/api/data"],
+      ["GET", "/api/stats"],
+      ["GET", "/api/tiles/1/0/0"],
+      ["GET", "/api/geocode?q=Sydney"],
+      ["GET", "/api/export/teams.csv"],
+      ["GET", "/api/evidence/1/file"],
+      ["POST", "/api/activities"],
+      ["POST", "/api/students"],
+      ["POST", "/api/teams"],
+      ["POST", "/api/helped-teams"],
+      ["POST", "/api/calendar"],
+      ["GET", "/api/nothing-here"],
+      ["GET", "/api/public/teams/"],
+      ["GET", "/api/PUBLIC/teams"],
+      ["GET", "/api/login-not"],
+    ];
+    for (const [method, path] of routes) {
+      const reply = await call<{ error: string }>(path, { method });
+      expect(reply.status, `${method} ${path}`).toBe(401);
+      expect(reply.body.error, `${method} ${path}`).toBe("Please sign in");
+    }
   });
 
-  it("answers unknown API paths with a JSON 404", async () => {
-    const reply = await call<{ error: string }>("/api/nothing-here");
+  it("treats a bad, empty or expired token the same as no token", async () => {
+    for (const token of ["nope", "0".repeat(64)]) {
+      expect((await call("/api/public/teams", { token })).status).toBe(401);
+    }
+    const { impact } = await signInBoth();
+    await call("/api/logout", { method: "POST", token: impact });
+    expect((await call("/api/public/teams", { token: impact })).status).toBe(401);
+  });
+
+  it("lets only login and logout through without a sign-in", async () => {
+    const wrong = await call("/api/login", { method: "POST", body: { role: "impact", code: "x" } });
+    expect(wrong.status).toBe(401); // refused for the wrong code, not because the route is closed
+    expect((wrong.body as { error: string }).error).toBe("That code is not right");
+    expect((await call("/api/logout", { method: "POST" })).status).toBe(200);
+  });
+
+  it("serves the public routes once signed in", async () => {
+    const { impact } = await signInBoth();
+    expect((await call("/api/public/teams", { token: impact })).status).toBe(200);
+    expect((await call("/api/public/activities", { token: impact })).status).toBe(200);
+    expect((await call("/api/config", { token: impact })).status).toBe(200);
+  });
+
+  it("answers unknown API paths with a JSON 404 once signed in", async () => {
+    const { impact } = await signInBoth();
+    const reply = await call<{ error: string }>("/api/nothing-here", { token: impact });
     expect(reply.status).toBe(404);
     expect(reply.body.error).toBe("Not found");
   });
 
   it("ignores a trailing slash", async () => {
-    expect((await call("/api/public/teams/")).status).toBe(200);
+    const { impact } = await signInBoth();
+    expect((await call("/api/public/teams/", { token: impact })).status).toBe(200);
   });
 });

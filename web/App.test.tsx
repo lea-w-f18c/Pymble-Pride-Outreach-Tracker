@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { forgetSignIn } from "./state/session";
+import { forgetSignIn, rememberSignIn } from "./state/session";
 
 /** A tiny fake of the Worker API, so whole screens can be driven without a server. */
 function fakeApi(handlers: Record<string, (init: RequestInit) => unknown>) {
@@ -37,6 +37,16 @@ const publicApi = {
     { id: 2, program: "FTC", number: "23636", name: "Pymble Bees" },
   ],
   "GET /api/config": () => ({ map_enabled: false }),
+  "GET /api/data": () => ({
+    role: "impact",
+    teams: [],
+    students: [],
+    helped_teams: [],
+    activities: [],
+    calendar: [],
+    tasks: [],
+    prints: [],
+  }),
 };
 
 beforeEach(() => {
@@ -50,14 +60,61 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("student flow", () => {
-  it("starts on Log my hours with the activities and teams from the server", async () => {
+describe("signed out", () => {
+  it("shows only the sign-in page and asks the server for nothing", async () => {
+    const calls = fakeApi(publicApi);
+    render(<App />);
+    expect(
+      await screen.findByRole("heading", { name: "Impact team or mentor sign in" }),
+    ).toBeTruthy();
+    // No menu, no data, no way to see another screen.
+    expect(screen.queryByRole("button", { name: /Sessions|Log my hours|Sign out/ })).toBeNull();
+    expect(screen.queryByTitle("Hour claims")).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("shows the sign-in page whatever address is typed in", async () => {
+    const calls = fakeApi(publicApi);
+    for (const hash of ["#/sessions", "#/claim", "#/mine", "#/summary", "#/claims/1", "#/nope"]) {
+      location.hash = hash;
+      render(<App />);
+      expect(
+        await screen.findByRole("heading", { name: "Impact team or mentor sign in" }),
+        hash,
+      ).toBeTruthy();
+      cleanup();
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it("clears everything from memory and returns to sign-in when the server ends the session", async () => {
+    rememberSignIn("old-token", "impact");
+    fakeApi({
+      ...publicApi,
+      "GET /api/data": () => Response.json({ error: "Please sign in" }, { status: 401 }),
+    });
+    location.hash = "#/sessions";
+    render(<App />);
+    expect(
+      await screen.findByRole("heading", { name: "Impact team or mentor sign in" }),
+    ).toBeTruthy();
+    expect(sessionStorage.getItem("outreach-token")).toBeNull();
+  });
+});
+
+describe("hour claims (signed in)", () => {
+  beforeEach(() => {
+    rememberSignIn("t0ken", "impact");
+    location.hash = "#/claim";
+  });
+
+  it("opens Log my hours with the activities and teams from the server", async () => {
     fakeApi(publicApi);
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Log my hours" })).toBeTruthy();
     expect(screen.getByText("2026-12-01: Library visit")).toBeTruthy();
     expect(screen.getByLabelText(/Pymble Bees/)).toBeTruthy();
-    expect(screen.getByText("Student view")).toBeTruthy();
+    expect(screen.getByText("Impact team")).toBeTruthy();
   });
 
   it("sends a claim, remembers its key on this device and clears the form", async () => {
@@ -221,9 +278,14 @@ describe("staff sign-in", () => {
     expect(sessionStorage.getItem("outreach-token")).toBe("t0ken");
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(await screen.findByRole("heading", { name: "Log my hours" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Impact team or mentor sign in" }),
+    ).toBeTruthy();
     expect(sessionStorage.getItem("outreach-token")).toBeNull();
     expect(calls.some((c) => c.path === "/api/logout")).toBe(true);
+    // The signed-in data is gone from the page, not just hidden.
+    expect(screen.queryByText("Library visit")).toBeNull();
+    expect(screen.queryByText("Ada Lovelace")).toBeNull();
   });
 
   it("shows a wrong code as a message and stays on the sign-in screen", async () => {
@@ -242,20 +304,14 @@ describe("staff sign-in", () => {
   });
 
   it("lets a mentor approve a waiting claim", async () => {
-    sessionStorage.setItem("outreach-token", "t0ken");
-    sessionStorage.setItem("outreach-role", "mentor");
-    forgetSignIn();
-    sessionStorage.setItem("outreach-token", "t0ken");
-    sessionStorage.setItem("outreach-role", "mentor");
-    vi.resetModules();
-    const { App: FreshApp } = await import("./App");
+    rememberSignIn("t0ken", "mentor");
     const calls = fakeApi({
       ...publicApi,
       "GET /api/data": () => snapshot,
       "POST /api/hours/41/review": () => ({ ok: true }),
     });
     location.hash = "#/claims";
-    render(<FreshApp />);
+    render(<App />);
 
     expect(await screen.findByText("Ada Lovelace")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));

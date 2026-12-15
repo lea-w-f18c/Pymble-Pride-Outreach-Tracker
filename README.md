@@ -57,6 +57,11 @@ Before pushing, run everything CI runs:
 
 ## Notes
 
+- **Everything is behind the sign-in.** Every API route except `POST /api/login` and `POST /api/logout`
+  needs a valid session (`requireSignIn` in `src/middleware/auth.ts`, applied to the whole API, so a new
+  route is closed by default). The app shows only the sign-in page until someone signs in. The only things
+  served without a sign-in are the app's own files (page, scripts, styles, logo), which contain no data.
+  There are two codes (Impact team and mentor); there are no separate student accounts yet.
 - Hours are stored as minutes. Hours for a student on several teams count for each team, but once overall.
 - Removing a student also deletes their hours.
 - Evidence files are stored in D1 as base64 (about 1.4 MB limit each). R2 is stubbed in `wrangler.toml` for later.

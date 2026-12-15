@@ -4,7 +4,6 @@ import { Card } from "../components/ui";
 import { SelectField, TextField } from "../components/form";
 import { useAction } from "../lib/hooks";
 import { signIn } from "../state/auth";
-import { navigate } from "../state/route";
 
 const ROLE_OPTIONS = [
   { value: "impact", label: "Impact team" },
@@ -32,14 +31,6 @@ export function LoginView() {
       />
       <button class="p" disabled={busy} onClick={() => void submit()}>
         Sign in
-      </button>{" "}
-      <button
-        class="s"
-        onClick={() => {
-          navigate("claim");
-        }}
-      >
-        Cancel
       </button>
     </Card>
   );

@@ -8,7 +8,7 @@ import { callerKey } from "../services/rateLimit";
 import { editOwnHoursBody, mineBody, ownEntryKey, submitHoursBody } from "../shared/schemas";
 import type { PublicActivity } from "../shared/types";
 
-/** Everything students can do without signing in. */
+/** Hour claims and the lists behind them. Like everything else, these need a sign-in. */
 export const publicRoutes = new Hono<AppEnv>()
   .get("/teams", async (c) => c.json(await listActiveTeams(c.env.DB)))
 

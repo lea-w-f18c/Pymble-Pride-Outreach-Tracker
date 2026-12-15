@@ -7,10 +7,12 @@ export interface NavItem {
   icon: IconName;
 }
 
-export const STAFF_NAV: readonly NavItem[] = [
+export const NAV: readonly NavItem[] = [
   { view: "quick", label: "Quick stats", icon: "quick" },
   { view: "sessions", label: "Sessions", icon: "sessions" },
   { view: "claims", label: "Hour claims", icon: "claims" },
+  { view: "claim", label: "Log my hours", icon: "claim" },
+  { view: "mine", label: "My hours", icon: "mine" },
   { view: "projects", label: "Projects", icon: "projects" },
   { view: "students", label: "Students", icon: "students" },
   { view: "teams", label: "Teams", icon: "teams" },
@@ -18,11 +20,5 @@ export const STAFF_NAV: readonly NavItem[] = [
   { view: "cal", label: "Calendar", icon: "cal" },
   { view: "work", label: "Workshop", icon: "work" },
   { view: "summary", label: "Summary", icon: "summary" },
-  { view: "docs", label: "Help", icon: "docs" },
-];
-
-export const STUDENT_NAV: readonly NavItem[] = [
-  { view: "claim", label: "Log my hours", icon: "claim" },
-  { view: "mine", label: "My hours", icon: "mine" },
   { view: "docs", label: "Help", icon: "docs" },
 ];
