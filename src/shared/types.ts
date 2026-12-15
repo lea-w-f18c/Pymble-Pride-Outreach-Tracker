@@ -189,6 +189,7 @@ export interface UserInput {
 }
 
 export interface UserChange {
+  username?: string;
   role?: Role;
   admin_level?: number;
   password?: string;

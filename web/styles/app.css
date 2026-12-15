@@ -672,3 +672,140 @@ main#login-page {
   width: 100%;
   margin-top: 6px;
 }
+
+/* Data table: sortable headers, icon actions, columns that drop out when room is short. */
+.dt {
+  overflow-x: auto;
+}
+.th-sort {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: inherit;
+  font-weight: 600;
+}
+.th-sort:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.th-arrow {
+  font-size: 0.7em;
+  opacity: 0.7;
+}
+th[aria-sort] .th-arrow {
+  opacity: 1;
+  color: var(--accent);
+}
+.dt-actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+.dt-more {
+  font-size: 0.82rem;
+  margin-top: 3px;
+}
+.icon-btn {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-grid;
+  place-items: center;
+}
+.icon-btn:hover {
+  background: var(--bg);
+  border-color: var(--line);
+}
+.icon-btn:focus-visible {
+  outline: 2px solid var(--brand);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Dialog: fixed header and footer, scrolling body. Bottom sheet on phones, centred on desktop. */
+body.dialog-open {
+  overflow: hidden;
+}
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(8 14 28 / 60%);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.dialog {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 520px;
+  max-height: min(86vh, 720px);
+  max-height: min(86dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 35%);
+  outline: none;
+}
+.dialog-head,
+.dialog-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+.dialog-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+}
+.dialog-foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+.dialog-foot .spread {
+  margin-right: auto;
+}
+@media (max-width: 600px) {
+  .dialog-backdrop {
+    padding: 0;
+    align-items: end;
+  }
+  .dialog {
+    max-width: none;
+    max-height: 92vh;
+    max-height: 92dvh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+  }
+}

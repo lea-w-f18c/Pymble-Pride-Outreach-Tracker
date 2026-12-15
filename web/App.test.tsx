@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import type { Role } from "../src/shared/constants";
@@ -516,16 +516,97 @@ describe("accounts screen", () => {
     prints: [],
   };
 
-  it("lets a super admin see everyone, with only the manageable ones editable", async () => {
+  it("lists everyone, with a pen only on the accounts that can be changed", async () => {
     signInAs("t0ken", "mentor", 2);
     fakeApi({ ...publicApi, "GET /api/data": () => emptySnapshot, "GET /api/users": () => people });
     location.hash = "#/accounts";
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Accounts" })).toBeTruthy();
     expect(await screen.findByText("helper")).toBeTruthy();
-    expect(screen.getByText("Only they can change this")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2);
-    expect(screen.getByLabelText("New password for ada")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit helper" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit ada" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit boss" })).toBeNull();
+    // Nothing is edited inside the table itself.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByLabelText("New password for ada")).toBeNull();
+  });
+
+  it("edits an account in a dialog, including the username, sending only what changed", async () => {
+    signInAs("t0ken", "mentor", 2);
+    const calls = fakeApi({
+      ...publicApi,
+      "GET /api/data": () => emptySnapshot,
+      "GET /api/users": () => people,
+      "PATCH /api/users/3": () => ({ ok: true }),
+    });
+    location.hash = "#/accounts";
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit ada" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Edit ada" });
+    const username = within(dialog).getByLabelText<HTMLInputElement>("Username");
+    expect(username.value).toBe("ada");
+    fireEvent.input(username, { target: { value: "ada-l" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(calls.find((c) => c.path === "/api/users/3")?.body).toEqual({ username: "ada-l" });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("keeps the dialog open and shows the message when the username is taken", async () => {
+    signInAs("t0ken", "mentor", 2);
+    fakeApi({
+      ...publicApi,
+      "GET /api/data": () => emptySnapshot,
+      "GET /api/users": () => people,
+      "PATCH /api/users/3": () =>
+        Response.json({ error: "That username is already taken" }, { status: 409 }),
+    });
+    location.hash = "#/accounts";
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit ada" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.input(within(dialog).getByLabelText("Username"), { target: { value: "helper" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("That username is already taken");
+    });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("closes the edit dialog with Escape or the close button, but not by clicking outside", async () => {
+    signInAs("t0ken", "mentor", 2);
+    fakeApi({ ...publicApi, "GET /api/data": () => emptySnapshot, "GET /api/users": () => people });
+    location.hash = "#/accounts";
+    render(<App />);
+    const pen = await screen.findByRole("button", { name: "Edit ada" });
+    pen.focus(); // a real click focuses the button first
+    fireEvent.click(pen);
+    await screen.findByRole("dialog");
+
+    const backdrop = document.querySelector(".dialog-backdrop");
+    if (!backdrop) throw new Error("no backdrop");
+    fireEvent.click(backdrop);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+
+    expect(document.body.classList.contains("dialog-open")).toBe(true);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    // The page can scroll again, and focus is back on the pen that opened it.
+    expect(document.body.classList.contains("dialog-open")).toBe(false);
+    expect(document.activeElement).toBe(pen);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit ada" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
   });
 
   it("hides Accounts from people who are not admins, even by address", async () => {

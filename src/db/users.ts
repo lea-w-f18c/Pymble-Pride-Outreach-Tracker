@@ -79,6 +79,7 @@ export const updateUser = (
   db: D1Database,
   id: number,
   change: {
+    username?: string;
     role?: Role;
     adminLevel?: number;
     passwordHash?: string;
@@ -90,6 +91,8 @@ export const updateUser = (
     "users",
     id,
     definedFields({
+      username: change.username,
+      username_key: change.username?.toLowerCase(),
       role: change.role,
       admin_level: change.adminLevel,
       password_hash: change.passwordHash,

@@ -106,6 +106,7 @@ export const createUserBody = z.object({
 });
 
 export const updateUserBody = z.object({
+  username: username.optional(),
   role: accountRole.optional(),
   admin_level: adminLevel.optional(),
   password: password.optional(),

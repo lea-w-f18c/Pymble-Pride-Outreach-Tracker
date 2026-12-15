@@ -98,12 +98,18 @@ export async function changeAccount(
     await checkMember(env.DB, role, studentId);
   }
 
-  await updateUser(env.DB, id, {
-    ...(input.role === undefined ? {} : { role: input.role }),
-    ...(input.admin_level === undefined ? {} : { adminLevel: input.admin_level }),
-    ...(input.student_id === undefined ? {} : { studentId: input.student_id }),
-    ...(input.password === undefined ? {} : { passwordHash: await hashPassword(input.password) }),
-  });
+  try {
+    await updateUser(env.DB, id, {
+      ...(input.username === undefined ? {} : { username: input.username }),
+      ...(input.role === undefined ? {} : { role: input.role }),
+      ...(input.admin_level === undefined ? {} : { adminLevel: input.admin_level }),
+      ...(input.student_id === undefined ? {} : { studentId: input.student_id }),
+      ...(input.password === undefined ? {} : { passwordHash: await hashPassword(input.password) }),
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) return conflict("That username is already taken");
+    throw error;
+  }
   // A new password signs that person out everywhere.
   if (input.password !== undefined) await deleteUserSessions(env.DB, id);
 }

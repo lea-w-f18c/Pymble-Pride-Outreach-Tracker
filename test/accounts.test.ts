@@ -148,6 +148,47 @@ describe("who can manage accounts", () => {
   });
 });
 
+describe("renaming an account", () => {
+  it("changes the username, keeps the password and ignores case when checking for clashes", async () => {
+    await create(superToken, { username: "pat", role: "impact" });
+    await create(superToken, { username: "sam", role: "impact" });
+    const id = await idOf(superToken, "pat");
+
+    expect((await change(superToken, id, { username: "patricia" })).status).toBe(200);
+    expect((await login("patricia", PASSWORD)).status).toBe(200);
+    expect((await login("pat", PASSWORD)).status).toBe(401);
+
+    const taken = await change(superToken, id, { username: "SAM" });
+    expect(taken.status).toBe(409);
+    expect(taken.body.error).toBe("That username is already taken");
+
+    // Only the capital letters change: allowed, and the same account.
+    expect((await change(superToken, id, { username: "Patricia" })).status).toBe(200);
+    expect((await accounts(superToken)).find((a) => a.id === id)?.username).toBe("Patricia");
+  });
+
+  it("applies the same rules as creating an account", async () => {
+    await create(superToken, { username: "pat", role: "impact" });
+    const id = await idOf(superToken, "pat");
+    for (const username of ["ab", "has space", "x".repeat(31)]) {
+      expect((await change(superToken, id, { username })).status, username).toBe(400);
+    }
+  });
+
+  it("follows who may manage whom", async () => {
+    await create(superToken, { username: "helper", role: "mentor", admin_level: 1 });
+    await create(superToken, { username: "second", role: "mentor", admin_level: 1 });
+    await create(superToken, { username: "pat", role: "impact" });
+    const admin = (await login("helper", PASSWORD)).body.token;
+    expect((await change(admin, await idOf(admin, "pat"), { username: "patty" })).status).toBe(200);
+    expect((await change(admin, await idOf(admin, "second"), { username: "other" })).status).toBe(
+      403,
+    );
+    const boss = await idOf(superToken, FIRST_ADMIN.username);
+    expect((await change(superToken, boss, { username: "someone-else" })).status).toBe(403);
+  });
+});
+
 describe("creating accounts", () => {
   it("refuses a taken username (any case), a short password and odd characters", async () => {
     expect((await create(superToken, { username: "pat", role: "impact" })).status).toBe(201);
