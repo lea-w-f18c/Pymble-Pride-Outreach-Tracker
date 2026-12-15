@@ -9,7 +9,7 @@ export async function signIn(role: Role, code: string): Promise<void> {
   const result = await client.login(role, code);
   rememberSignIn(result.token, result.role);
   await reloadData();
-  navigate("sessions");
+  navigate(result.role === "student" ? "claim" : "sessions");
 }
 
 /** `expired` means the server already ended the session, so there is nothing to tell it. */

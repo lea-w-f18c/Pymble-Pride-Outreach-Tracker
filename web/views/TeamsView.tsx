@@ -111,7 +111,9 @@ function AddHelpedTeam() {
       await reloadData();
     });
     if (added) {
-      flash(placed.value ? "Added and placed on the map" : "Added");
+      if (placed.value) flash("Added and placed on the map");
+      else if (place) flash("Added, but that place was not found. Try City, Country.", true);
+      else flash("Added");
       setNumber("");
       setName("");
       setPlace("");

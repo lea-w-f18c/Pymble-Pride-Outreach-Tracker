@@ -1,9 +1,9 @@
 import { signal } from "@preact/signals";
 import type { PublicActivity, PublicStudent, Snapshot, Team } from "../../src/shared/types";
 import { client } from "../lib/client";
-import { isSignedIn } from "./session";
+import { isSignedIn, isStudent } from "./session";
 
-/** Everything the signed-in team sees, loaded in one request. */
+/** Everything the signed-in team sees (students never load it), loaded in one request. */
 export const snapshot = signal<Snapshot | null>(null);
 /** The lists behind the hour-claim form. */
 export const publicActivities = signal<PublicActivity[]>([]);
@@ -31,11 +31,14 @@ export async function reloadData(): Promise<void> {
     return;
   }
   const [data, activities, teams, students, config] = await Promise.all([
-    client.snapshot(),
+    // A student sign-in may only use the hour-claim routes.
+    isStudent.value ? null : client.snapshot(),
     client.publicActivities(),
     client.publicTeams(),
     client.publicStudents(),
-    client.config().catch(() => ({ map_enabled: false })),
+    isStudent.value
+      ? { map_enabled: false }
+      : client.config().catch(() => ({ map_enabled: false })),
   ]);
   // Check again: the person may have signed out while these were loading.
   if (!stillSignedIn()) return;

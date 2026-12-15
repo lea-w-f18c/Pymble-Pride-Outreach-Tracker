@@ -3,16 +3,21 @@ import { pendingClaimCount } from "../lib/derive";
 import { NAV } from "../nav";
 import { signOut } from "../state/auth";
 import { snapshot } from "../state/data";
-import { navigate, route } from "../state/route";
-import { isMentor, isSignedIn } from "../state/session";
+import { navigate, route, STUDENT_VIEWS } from "../state/route";
+import { isSignedIn, viewer } from "../state/session";
 import { cycleTheme, menuOpen, setTheme, theme, THEMES, toggleMini } from "../state/theme";
 import { Icon } from "./Icon";
+
+const ROLE_LABELS = { student: "Student", impact: "Impact team", mentor: "Mentor", guest: "" };
 
 const THEME_LABELS = { light: "Light", dark: "Dark", device: "Device" } as const;
 
 export function Sidebar() {
   const signedIn = isSignedIn.value;
-  const items = signedIn ? NAV : [];
+  const allowed = NAV.filter(
+    (item) => viewer.value !== "student" || STUDENT_VIEWS.includes(item.view),
+  );
+  const items = signedIn ? allowed : [];
   const pending = pendingClaimCount(snapshot.value);
 
   return (
@@ -65,7 +70,7 @@ export function Sidebar() {
             {signedIn ? (
               <>
                 <div>
-                  Signed in as <b>{isMentor.value ? "Mentor" : "Impact team"}</b>
+                  Signed in as <b>{ROLE_LABELS[viewer.value]}</b>
                 </div>
                 <button
                   class="s"

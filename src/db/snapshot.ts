@@ -12,11 +12,18 @@ import type {
   Team,
 } from "../shared/types";
 import { all } from "./client";
+import { listGroups } from "./groups";
 
 type ActivityRow = Omit<
   Activity,
-  "team_ids" | "helped_team_ids" | "entries" | "approved_minutes" | "pending_entries" | "evidence"
->;
+  | "team_ids"
+  | "helped_team_ids"
+  | "entries"
+  | "approved_minutes"
+  | "pending_entries"
+  | "evidence"
+  | "pinned"
+> & { pinned: number };
 type EntryRow = Omit<HourEntry, "team_ids">;
 
 /** Groups `values` by `key`, so each parent row can pick up its children without N+1 queries. */
@@ -46,6 +53,7 @@ export async function loadSnapshot(db: D1Database, role: Role): Promise<Snapshot
     calendar,
     tasks,
     prints,
+    groups,
   ] = await Promise.all([
     all<Team>(
       db,
@@ -55,7 +63,7 @@ export async function loadSnapshot(db: D1Database, role: Role): Promise<Snapshot
     all<ActivityRow>(
       db,
       `SELECT a.id, a.name, t.name AS type, a.activity_date AS date, a.people_reached, a.other_teams_helped,
-              a.location_text, a.status, a.mentor_comment AS comment
+              a.location_text, a.status, a.mentor_comment AS comment, a.group_id, a.pinned
        FROM activities a JOIN activity_types t ON t.id = a.type_id ORDER BY a.activity_date DESC, a.id DESC`,
     ),
     all<{ activity_id: number; team_id: number }>(
@@ -97,6 +105,7 @@ export async function loadSnapshot(db: D1Database, role: Role): Promise<Snapshot
       db,
       "SELECT id, part, material, grams, status FROM print_jobs ORDER BY (status = 'Done'), id",
     ),
+    listGroups(db),
   ]);
 
   const teamsByActivity = groupBy(
@@ -130,10 +139,12 @@ export async function loadSnapshot(db: D1Database, role: Role): Promise<Snapshot
     teams,
     students,
     helped_teams: helpedTeams,
+    groups,
     activities: activities.map((a): Activity => {
       const own = entriesByActivity.get(a.id) ?? [];
       return {
         ...a,
+        pinned: a.pinned === 1,
         team_ids: teamsByActivity.get(a.id) ?? [],
         helped_team_ids: helpedByActivity.get(a.id) ?? [],
         entries: own,

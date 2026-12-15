@@ -64,6 +64,13 @@ export const client = {
   mapTile: (z: number, x: number, y: number) =>
     requestBlob(`/api/tiles/${String(z)}/${String(x)}/${String(y)}`),
 
+  addGroup: (name: string) => post<{ id: number }>("/api/groups", { name }),
+  pinGroup: (id: number, pinned: boolean) =>
+    patch<{ ok: true }>(`/api/groups/${String(id)}`, { pinned }),
+  deleteGroup: (id: number) => remove(`/api/groups/${String(id)}`),
+  organiseActivity: (id: number, change: { group_id?: number | null; pinned?: boolean }) =>
+    patch<{ ok: true }>(`/api/activities/${String(id)}/organise`, change),
+
   addStudent: (name: string) => post<{ id: number }>("/api/students", { name }),
   deleteStudent: (id: number) => remove(`/api/students/${String(id)}`),
   addTeam: (input: TeamInput) => post<{ id: number }>("/api/teams", input),

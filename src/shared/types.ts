@@ -62,6 +62,15 @@ export interface Activity {
   approved_minutes: number;
   pending_entries: number;
   evidence: EvidenceItem[];
+  /** The Projects page group this session is in, if any. */
+  group_id: number | null;
+  pinned: boolean;
+}
+
+export interface ProjectGroup {
+  id: number;
+  name: string;
+  pinned: boolean;
 }
 
 export interface CalendarEvent {
@@ -94,6 +103,7 @@ export interface Snapshot {
   students: Student[];
   helped_teams: HelpedTeam[];
   activities: Activity[];
+  groups: ProjectGroup[];
   calendar: CalendarEvent[];
   tasks: Task[];
   prints: PrintJob[];

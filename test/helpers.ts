@@ -1,7 +1,11 @@
 import { exports } from "cloudflare:workers";
 import type { Role } from "../src/shared/constants";
 
-export const CODES = { impact: "test-impact-code", mentor: "test-mentor-code" } as const;
+export const CODES = {
+  student: "test-student-code",
+  impact: "test-impact-code",
+  mentor: "test-mentor-code",
+} as const;
 
 interface Options {
   method?: string;

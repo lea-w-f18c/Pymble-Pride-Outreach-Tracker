@@ -601,3 +601,29 @@ th {
   background: none;
   color: var(--mute);
 }
+
+/* projects page: groups and pinning */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.head.group {
+  margin: 18px 0 8px;
+}
+.head.group h2 {
+  margin: 0;
+}
+button.pin {
+  background: none;
+  border: 0;
+  padding: 2px 6px;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--mute);
+}
+button.pin.on {
+  color: #f5b301;
+}

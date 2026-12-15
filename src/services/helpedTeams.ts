@@ -47,14 +47,14 @@ export async function addHelpedTeam(
   }
 }
 
-/** Re-looks the place up only when the location text actually changed. */
+/** Looks the place up again when the text changed, or if it has never been found. */
 export async function editHelpedTeam(env: Bindings, id: number, input: UpdateInput): Promise<void> {
   const current: StoredHelpedTeam | null = await findHelpedTeam(env.DB, id);
   if (!current) return notFound();
 
   const location = input.location_text ?? current.location_text;
   const where =
-    location === current.location_text
+    location === current.location_text && current.lat !== null
       ? { lat: current.lat, lng: current.lng, geocoded_at: current.geocoded_at }
       : await locate(env, location);
 

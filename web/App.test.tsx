@@ -47,6 +47,7 @@ const publicApi = {
     students: [],
     helped_teams: [],
     activities: [],
+    groups: [],
     calendar: [],
     tasks: [],
     prints: [],
@@ -68,9 +69,7 @@ describe("signed out", () => {
   it("shows only the sign-in page and asks the server for nothing", async () => {
     const calls = fakeApi(publicApi);
     render(<App />);
-    expect(
-      await screen.findByRole("heading", { name: "Impact team or mentor sign in" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
     // No menu, no data, no way to see another screen.
     expect(screen.queryByRole("button", { name: /Sessions|Log my hours|Sign out/ })).toBeNull();
     expect(screen.queryByTitle("Hour claims")).toBeNull();
@@ -82,10 +81,7 @@ describe("signed out", () => {
     for (const hash of ["#/sessions", "#/claim", "#/mine", "#/summary", "#/claims/1", "#/nope"]) {
       location.hash = hash;
       render(<App />);
-      expect(
-        await screen.findByRole("heading", { name: "Impact team or mentor sign in" }),
-        hash,
-      ).toBeTruthy();
+      expect(await screen.findByRole("heading", { name: "Sign in" }), hash).toBeTruthy();
       cleanup();
     }
     expect(calls).toHaveLength(0);
@@ -99,9 +95,7 @@ describe("signed out", () => {
     });
     location.hash = "#/sessions";
     render(<App />);
-    expect(
-      await screen.findByRole("heading", { name: "Impact team or mentor sign in" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
     expect(sessionStorage.getItem("outreach-token")).toBeNull();
   });
 });
@@ -267,8 +261,11 @@ describe("staff sign-in", () => {
         approved_minutes: 0,
         pending_entries: 1,
         evidence: [],
+        group_id: null,
+        pinned: false,
       },
     ],
+    groups: [],
     calendar: [],
     tasks: [],
     prints: [],
@@ -299,9 +296,7 @@ describe("staff sign-in", () => {
     expect(sessionStorage.getItem("outreach-token")).toBe("t0ken");
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(
-      await screen.findByRole("heading", { name: "Impact team or mentor sign in" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
     expect(sessionStorage.getItem("outreach-token")).toBeNull();
     expect(calls.some((c) => c.path === "/api/logout")).toBe(true);
     // The signed-in data is gone from the page, not just hidden.
@@ -321,7 +316,7 @@ describe("staff sign-in", () => {
     await waitFor(() => {
       expect(screen.getByRole("status").textContent).toBe("That code is not right");
     });
-    expect(screen.getByRole("heading", { name: "Impact team or mentor sign in" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
   });
 
   it("lets a mentor approve a waiting claim", async () => {
@@ -341,6 +336,110 @@ describe("staff sign-in", () => {
     });
     expect(calls.find((c) => c.path === "/api/hours/41/review")?.body).toEqual({
       status: "approved",
+    });
+  });
+});
+
+describe("student portal", () => {
+  const forbiddenForStudents = ["/api/data", "/api/config", "/api/stats"];
+
+  it("signs in as a student and shows only the hour screens", async () => {
+    const calls = fakeApi({
+      ...publicApi,
+      "POST /api/login": () => ({ token: "s0ken", role: "student", expires_at: 1 }),
+    });
+    render(<App />);
+    expect(await screen.findByLabelText<HTMLSelectElement>("I am")).toHaveProperty(
+      "value",
+      "student",
+    );
+    fireEvent.input(screen.getByLabelText("Code"), { target: { value: "class-code" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("heading", { name: "Log my hours" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "My hours" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Sessions|Students|Projects|Map/ })).toBeNull();
+    expect(screen.getByText("Student", { selector: "b" })).toBeTruthy();
+    expect(calls.filter((c) => forbiddenForStudents.includes(c.path))).toEqual([]);
+  });
+
+  it("keeps a student in the portal whatever address is typed", async () => {
+    rememberSignIn("s0ken", "student");
+    const calls = fakeApi(publicApi);
+    for (const hash of ["#/sessions", "#/students", "#/claims", "#/login"]) {
+      location.hash = hash;
+      render(<App />);
+      expect(await screen.findByRole("heading", { name: "Log my hours" }), hash).toBeTruthy();
+      cleanup();
+    }
+    expect(calls.filter((c) => forbiddenForStudents.includes(c.path))).toEqual([]);
+  });
+});
+
+describe("projects page", () => {
+  const session = (id: number, name: string, group_id: number | null, pinned: boolean) => ({
+    id,
+    name,
+    type: "Event",
+    date: "2026-12-01",
+    people_reached: 1,
+    other_teams_helped: 0,
+    location_text: null,
+    status: "approved",
+    comment: null,
+    team_ids: [],
+    helped_team_ids: [],
+    entries: [],
+    approved_minutes: 60,
+    pending_entries: 0,
+    evidence: [],
+    group_id,
+    pinned,
+  });
+  const data = () => ({
+    role: "impact",
+    teams: [],
+    students: [],
+    helped_teams: [],
+    activities: [
+      session(1, "Loose visit", null, false),
+      session(2, "Grouped workshop", 9, false),
+      session(3, "Starred fair", 9, true),
+    ],
+    groups: [{ id: 9, name: "Primary schools", pinned: false }],
+    calendar: [],
+    tasks: [],
+    prints: [],
+  });
+
+  it("lists pinned sessions first, then groups, then the rest, and can pin and group", async () => {
+    rememberSignIn("t0ken", "impact");
+    const calls = fakeApi({
+      ...publicApi,
+      "GET /api/data": data,
+      "PATCH /api/activities/1/organise": () => ({ ok: true }),
+      "PATCH /api/groups/9": () => ({ ok: true }),
+    });
+    location.hash = "#/projects";
+    render(<App />);
+
+    const region = (name: string) => screen.findByRole("region", { name });
+    expect((await region("Pinned sessions")).textContent).toContain("Starred fair");
+    const group = await region("Primary schools");
+    expect(group.textContent).toContain("Grouped workshop");
+    expect(group.textContent).not.toContain("Starred fair");
+    expect(group.textContent).toContain("2 sessions");
+    expect((await region("Not in a group")).textContent).toContain("Loose visit");
+
+    fireEvent.click(screen.getByRole("button", { name: "Pin Loose visit" }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.path === "/api/activities/1/organise")?.body).toEqual({
+        pinned: true,
+      });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pin Primary schools" }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.path === "/api/groups/9")?.body).toEqual({ pinned: true });
     });
   });
 });

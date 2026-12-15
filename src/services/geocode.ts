@@ -10,10 +10,12 @@ const searchResponse = z.array(z.object({ lat: z.coerce.number(), lon: z.coerce.
 
 /** Looks a place name up on LocationIQ. Returns null if maps are off, nothing matched, or it failed. */
 export async function geocode(env: Bindings, place: string): Promise<Coordinates | null> {
-  if (!env.LOCATIONIQ_KEY || !place) return null;
+  // One LocationIQ key can do both jobs, so the map key is used if there is no separate one.
+  const key = env.LOCATIONIQ_KEY || env.LOCATIONIQ_MAP_KEY;
+  if (!key || !place) return null;
   const url = new URL(`https://${env.LOCATIONIQ_REGION ?? "us1"}.locationiq.com/v1/search`);
   url.search = new URLSearchParams({
-    key: env.LOCATIONIQ_KEY,
+    key,
     q: place,
     format: "json",
     limit: "1",

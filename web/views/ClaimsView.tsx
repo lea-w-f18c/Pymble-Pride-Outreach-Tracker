@@ -18,7 +18,7 @@ function ClaimRow({
   entry: HourEntry;
   snapshot: Snapshot;
 }) {
-  // 0 means "match by the name they typed"
+  // 0 means "leave it with the member it was sent for" (or match by name, for older claims)
   const [studentId, setStudentId] = useState(0);
   const { run, busy } = useAction();
 
@@ -45,7 +45,7 @@ function ClaimRow({
             value={studentId}
             onChange={setStudentId}
             options={[
-              { value: 0, label: "Match by name" },
+              { value: 0, label: entry.student_name ?? "Match by name" },
               ...snapshot.students.map((s) => ({ value: s.id, label: s.name })),
             ]}
           />

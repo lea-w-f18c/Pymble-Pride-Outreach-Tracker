@@ -23,6 +23,12 @@ export function MapView() {
           { value: String(snapshot.helped_teams.length - placed.length), label: "not placed yet" },
         ]}
       />
+      {snapshot.helped_teams.length > placed.length ? (
+        <p class="mute">
+          Not placed means the place was not found. Under Teams, check it reads like &ldquo;City,
+          Country&rdquo; and choose Save place to try again.
+        </p>
+      ) : null}
       <Card>
         {mapEnabled.value ? (
           <PlacesMap teams={placed} />

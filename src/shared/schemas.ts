@@ -180,3 +180,12 @@ export const plannerSchemas = {
   tasks: { create: taskFields, update: taskFields.partial() },
   prints: { create: printFields, update: printFields.partial() },
 } as const;
+
+// ---------- groups and pinning ----------
+
+export const createGroupBody = z.object({ name: text("Group name", 2, 60) });
+export const updateGroupBody = z.object({ pinned: z.boolean({ error: "Bad pin value" }) });
+export const organiseActivityBody = z.object({
+  group_id: z.number().int().nullable().optional(),
+  pinned: z.boolean().optional(),
+});

@@ -13,13 +13,21 @@ export const authenticate = defineMiddleware<AppEnv>(async (c, next) => {
 /** The only API paths a visitor who is not signed in may call. Everything else needs a sign-in. */
 const OPEN_PATHS: ReadonlySet<string> = new Set(["/api/login", "/api/logout"]);
 
+/** The only part of the API a student sign-in can use: logging hours and the lists behind that. */
+const STUDENT_PREFIX = "/api/public/";
+
 /**
  * Closes the whole API to anyone who is not signed in. It runs before every route (and before the
  * "not found" answer), so a route added later is guarded by default and has to be opened on purpose.
+ * Students are refused everything outside the hour-claim routes, for the same reason.
  */
 export const requireSignIn = defineMiddleware<AppEnv>(async (c, next) => {
   const path = c.req.path.replace(/\/+$/, "");
-  if (!OPEN_PATHS.has(path) && !c.get("role")) return unauthorized();
+  if (!OPEN_PATHS.has(path)) {
+    const role = c.get("role");
+    if (!role) return unauthorized();
+    if (role === "student" && !path.startsWith(STUDENT_PREFIX)) return forbidden();
+  }
   await next();
 });
 
