@@ -403,7 +403,7 @@ th {
   padding: 10px 16px;
   border-radius: 8px;
   display: none;
-  z-index: 50;
+  z-index: 70; /* above dialogs, so a save message is never hidden behind one */
   max-width: 90%;
 }
 #toast.show {
@@ -418,7 +418,7 @@ th {
   }
   #side {
     transform: translateX(-100%);
-    transition: transform 0.2s;
+    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1); /* the iOS sheet curve */
   }
   body.nav #side {
     transform: none;
@@ -677,6 +677,16 @@ main#login-page {
 .dt {
   overflow-x: auto;
 }
+/* Long names and usernames with no spaces must wrap instead of stretching the table. */
+.dt th,
+.dt td {
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.dt td.dt-actions,
+.dt th.dt-actions {
+  vertical-align: middle;
+}
 .th-sort {
   all: unset;
   cursor: pointer;
@@ -807,5 +817,162 @@ body.dialog-open {
     max-height: 92dvh;
     border-radius: 16px 16px 0 0;
     border-bottom: 0;
+  }
+}
+
+/* ---------- Polish: response, motion, materials, type, accessibility ---------- */
+
+/* Response: no tap delay or grey flash, and a press shows on touch-down, not on release. */
+button,
+select,
+input,
+textarea,
+a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.12s ease-out,
+    opacity 0.12s ease-out;
+}
+button:not(:disabled):active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Type: large text tightens, numbers line up. */
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1 {
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+h2 {
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+table,
+.stat b,
+.dt {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Materials: the dialog backdrop is frosted glass that dims and softens what is behind it. */
+.dialog-backdrop {
+  -webkit-backdrop-filter: blur(6px) saturate(120%);
+  backdrop-filter: blur(6px) saturate(120%);
+  animation: fade-in 0.2s ease-out;
+}
+.dialog {
+  animation: dialog-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.dialog-head,
+.dialog-foot {
+  background: var(--card);
+}
+.dialog-foot {
+  border-radius: 0 0 14px 14px;
+}
+/* The body fades and shades at an edge only while there is more to scroll to. */
+.dialog-body {
+  background:
+    linear-gradient(var(--card) 30%, transparent) center top,
+    linear-gradient(transparent, var(--card) 70%) center bottom,
+    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 24%), transparent) center top,
+    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 24%), transparent) center bottom;
+  background-repeat: no-repeat;
+  background-size:
+    100% 28px,
+    100% 28px,
+    100% 10px,
+    100% 10px;
+  background-attachment: local, local, scroll, scroll;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+#toast.show {
+  animation: toast-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (max-width: 600px) {
+  .dialog {
+    animation: sheet-in 0.36s cubic-bezier(0.32, 0.72, 0, 1); /* slides up from the bottom edge */
+  }
+  .dialog-foot {
+    border-radius: 0;
+  }
+}
+
+/* Accessibility: gentler motion, frostier or no glass, stronger edges. */
+@media (prefers-reduced-motion: reduce) {
+  button,
+  #side {
+    transition: none;
+  }
+  button:not(:disabled):active {
+    transform: none;
+    opacity: 0.8;
+  }
+  .dialog,
+  .dialog-backdrop,
+  #toast.show {
+    animation: fade-in 0.15s ease-out;
+  }
+  #toast.show {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .dialog-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgb(8 14 28 / 85%);
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --line: #7a86a6;
+  }
+  .dialog,
+  .card,
+  .stat {
+    border-width: 2px;
   }
 }
