@@ -976,3 +976,10 @@ table,
     border-width: 2px;
   }
 }
+
+.icon-btn.danger {
+  color: var(--accent);
+}
+.icon-btn:disabled {
+  opacity: 0.4;
+}

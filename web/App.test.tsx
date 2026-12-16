@@ -354,7 +354,7 @@ describe("staff sign-in", () => {
     render(<App />);
 
     expect(await screen.findByText("Ada Lovelace")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve Ada Lovelace" }));
     await waitFor(() => {
       expect(calls.some((c) => c.path === "/api/hours/41/review")).toBe(true);
     });
@@ -617,5 +617,152 @@ describe("accounts screen", () => {
     expect(await screen.findByRole("heading", { name: "Sessions" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Accounts" })).toBeNull();
     expect(calls.some((c) => c.path === "/api/users")).toBe(false);
+  });
+});
+
+describe("list screens use the shared table", () => {
+  const entry = (id: number, name: string, minutes: number) => ({
+    id,
+    activity_id: 7,
+    student_id: null,
+    student_name: null,
+    submitted_name: name,
+    minutes,
+    note: null,
+    status: "pending",
+    submitted_at: "2026-12-02",
+    team_ids: [1],
+  });
+  const data = {
+    role: "mentor",
+    teams: [
+      { id: 1, program: "FRC", number: "6510", name: "Pymble Pride" },
+      { id: 2, program: "FTC", number: "23636", name: "Pymble Bees" },
+    ],
+    students: [
+      { id: 5, name: "Zed Zebra" },
+      { id: 6, name: "Ada Lovelace" },
+    ],
+    helped_teams: [
+      {
+        id: 9,
+        program: "FRC",
+        number: "254",
+        name: "The Cheesy Poofs",
+        location_text: null,
+        lat: null,
+        lng: null,
+      },
+    ],
+    activities: [
+      {
+        id: 7,
+        name: "Library visit",
+        type: "Event",
+        date: "2026-12-01",
+        people_reached: 40,
+        other_teams_helped: 2,
+        location_text: null,
+        status: "approved",
+        comment: null,
+        team_ids: [1],
+        helped_team_ids: [],
+        entries: [entry(41, "Zed Zebra", 30), entry(42, "Ada Lovelace", 120)],
+        approved_minutes: 0,
+        pending_entries: 2,
+        evidence: [],
+        group_id: null,
+        pinned: false,
+      },
+    ],
+    groups: [],
+    calendar: [],
+    tasks: [],
+    prints: [],
+  };
+  const rowNames = () =>
+    screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+
+  it("lists students in a sortable table and removes one with the trash button", async () => {
+    signInAs("t0ken", "mentor");
+    vi.stubGlobal("confirm", () => true);
+    const calls = fakeApi({
+      ...publicApi,
+      "GET /api/data": () => data,
+      "DELETE /api/students/5": () => ({ ok: true }),
+    });
+    location.hash = "#/students";
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Students" })).toBeTruthy();
+    await screen.findByText("Zed Zebra");
+    expect(rowNames()).toEqual(["Ada Lovelace", "Zed Zebra"]); // starts sorted by name
+    fireEvent.click(screen.getByRole("button", { name: /Hours/ }));
+    expect(rowNames()).toEqual(["Zed Zebra", "Ada Lovelace"]); // no approved hours: a tie, so the original order
+    fireEvent.click(screen.getByRole("button", { name: "Remove Zed Zebra" }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.method === "DELETE" && c.path === "/api/students/5")).toBe(true);
+    });
+  });
+
+  it("shows no remove buttons to someone who is not a mentor", async () => {
+    signInAs("t0ken", "impact");
+    fakeApi({ ...publicApi, "GET /api/data": () => data });
+    location.hash = "#/students";
+    render(<App />);
+    await screen.findByText("Zed Zebra");
+    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+  });
+
+  it("reviews a claim in a dialog, choosing the member and rejecting it", async () => {
+    signInAs("t0ken", "mentor");
+    const calls = fakeApi({
+      ...publicApi,
+      "GET /api/data": () => data,
+      "POST /api/hours/42/review": () => ({ ok: true }),
+    });
+    location.hash = "#/claims";
+    render(<App />);
+    await screen.findByRole("heading", { name: "Hour claims" });
+    await screen.findByText("Ada Lovelace", { selector: "b" });
+    fireEvent.click(screen.getByRole("button", { name: "Review Ada Lovelace" }));
+    const dialog = await screen.findByRole("dialog", { name: "Claim from Ada Lovelace" });
+    fireEvent.change(within(dialog).getByLabelText("Count the hours for"), {
+      target: { value: "5" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reject" }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.path === "/api/hours/42/review")?.body).toEqual({
+        status: "rejected",
+        student_id: 5,
+      });
+    });
+  });
+
+  it("sets the place for a helped team in a dialog", async () => {
+    signInAs("t0ken", "mentor");
+    const calls = fakeApi({
+      ...publicApi,
+      "GET /api/data": () => data,
+      "PATCH /api/helped-teams/9": () => ({ ok: true }),
+    });
+    location.hash = "#/teams";
+    render(<App />);
+    await screen.findByRole("heading", { name: "Teams" });
+    await screen.findByText("The Cheesy Poofs");
+    fireEvent.click(screen.getByRole("button", { name: "Set the place for The Cheesy Poofs" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.input(within(dialog).getByLabelText("City, state, country"), {
+      target: { value: "Sacramento, USA" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save place" }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.path === "/api/helped-teams/9")).toBe(true);
+    });
+    expect(calls.find((c) => c.path === "/api/helped-teams/9")?.body).toMatchObject({
+      location_text: "Sacramento, USA",
+    });
   });
 });

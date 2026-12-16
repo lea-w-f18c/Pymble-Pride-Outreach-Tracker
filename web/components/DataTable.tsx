@@ -25,6 +25,9 @@ export interface RowAction<T> {
   onClick: (row: T) => void;
   /** Return false to hide the button for a row. */
   show?: (row: T) => boolean;
+  /** "danger" colours the icon for destructive actions. */
+  tone?: "danger";
+  disabled?: boolean;
 }
 
 export interface SortState {
@@ -43,7 +46,9 @@ interface DataTableProps<T> {
   label: string;
 }
 
-const ACTIONS_WIDTH = 64;
+/** Room for one icon button, and the padding around the column. */
+const ACTION_BUTTON = 44;
+const ACTIONS_PADDING = 24;
 
 /** Empty values go last in either direction; numbers compare as numbers, text ignores case. */
 export function compareValues(a: SortValue, b: SortValue): number {
@@ -81,13 +86,13 @@ export function sortRows<T>(
 export function visibleColumnIds<T>(
   columns: readonly Column<T>[],
   width: number,
-  hasActions: boolean,
+  actionCount: number,
 ): Set<string> {
   if (width <= 0) return new Set(columns.map((c) => c.id)); // not measured yet (or no layout)
   const byImportance = columns
     .map((column, index) => ({ column, index }))
     .sort((a, b) => (a.column.priority ?? 1) - (b.column.priority ?? 1) || a.index - b.index);
-  let room = width - (hasActions ? ACTIONS_WIDTH : 0);
+  let room = width - (actionCount > 0 ? actionCount * ACTION_BUTTON + ACTIONS_PADDING : 0);
   const shown = new Set<string>();
   for (const { column } of byImportance) {
     const need = column.minWidth ?? 110;
@@ -129,7 +134,7 @@ export function DataTable<T>({
   }, []);
 
   const shown = useMemo(
-    () => visibleColumnIds(columns, width, actions.length > 0),
+    () => visibleColumnIds(columns, width, actions.length),
     [columns, width, actions.length],
   );
   const visible = columns.filter((c) => shown.has(c.id));
@@ -216,11 +221,12 @@ export function DataTable<T>({
                 <td class="dt-actions">
                   {actions
                     .filter((action) => action.show?.(row) ?? true)
-                    .map((action) => (
+                    .map((action, index) => (
                       <button
-                        key={action.icon}
+                        key={index}
                         type="button"
-                        class="icon-btn"
+                        class={action.tone === "danger" ? "icon-btn danger" : "icon-btn"}
+                        disabled={action.disabled}
                         title={action.label(row)}
                         aria-label={action.label(row)}
                         onClick={() => {

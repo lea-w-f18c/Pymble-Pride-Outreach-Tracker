@@ -57,17 +57,17 @@ describe("which columns fit", () => {
       { id: "b", header: "B", cell: () => "", priority: 2, minWidth: 100 },
       { id: "c", header: "C", cell: () => "", priority: 3, minWidth: 100 },
     ];
-    expect([...visibleColumnIds(sized, 500, false)]).toEqual(["a", "b", "c"]);
-    expect([...visibleColumnIds(sized, 250, false)].sort()).toEqual(["a", "b"]);
-    expect([...visibleColumnIds(sized, 120, false)]).toEqual(["a"]);
+    expect([...visibleColumnIds(sized, 500, 0)]).toEqual(["a", "b", "c"]);
+    expect([...visibleColumnIds(sized, 250, 0)].sort()).toEqual(["a", "b"]);
+    expect([...visibleColumnIds(sized, 120, 0)]).toEqual(["a"]);
     // The first column always stays, however narrow.
-    expect([...visibleColumnIds(sized, 30, false)]).toEqual(["a"]);
+    expect([...visibleColumnIds(sized, 30, 0)]).toEqual(["a"]);
     // The actions column takes its own room.
-    expect([...visibleColumnIds(sized, 250, true)]).toEqual(["a"]);
+    expect([...visibleColumnIds(sized, 250, 1)]).toEqual(["a"]);
   });
 
   it("shows everything when the room is not known", () => {
-    expect(visibleColumnIds(columns, 0, true).size).toBe(3);
+    expect(visibleColumnIds(columns, 0, 1).size).toBe(3);
   });
 });
 

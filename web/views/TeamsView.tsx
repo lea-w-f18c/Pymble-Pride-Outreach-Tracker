@@ -1,7 +1,10 @@
 import { useState } from "preact/hooks";
 import { PROGRAMS, type Program } from "../../src/shared/constants";
-import type { HelpedTeam } from "../../src/shared/types";
-import { Actions, Card, Empty, Muted, PageBar, Row, Tag } from "../components/ui";
+import type { HelpedTeam, Team } from "../../src/shared/types";
+import { type Column, DataTable } from "../components/DataTable";
+import { Dialog } from "../components/Dialog";
+import { TextField } from "../components/form";
+import { Actions, Card, Empty, Muted, PageBar, Tag } from "../components/ui";
 import { client } from "../lib/client";
 import { useAction } from "../lib/hooks";
 import { reloadData, snapshot as snapshotSignal } from "../state/data";
@@ -144,96 +147,171 @@ function AddHelpedTeam() {
   );
 }
 
-function HelpedTeamRow({ team }: { team: HelpedTeam }) {
+function PlaceDialog({ team, onClose }: { team: HelpedTeam; onClose: () => void }) {
   const [place, setPlace] = useState(team.location_text ?? "");
   const { run, busy } = useAction();
 
-  const savePlace = () =>
-    run(async () => {
+  const save = async () => {
+    const saved = await run(async () => {
       await client.setHelpedTeamPlace(team.id, place);
       await reloadData();
     }, "Place saved");
-
-  const remove = async () => {
-    if (!confirm("Remove this team?")) return;
-    await run(async () => {
-      await client.deleteHelpedTeam(team.id);
-      await reloadData();
-    });
+    if (saved) onClose();
   };
 
   return (
-    <Row>
-      <span>
-        <Tag>{team.program}</Tag> #{team.number} <b>{team.name}</b>
-        <br />
-        <Muted>{team.lat !== null ? "On the map" : "Not placed"}</Muted>
-      </span>
-      {isMentor.value ? (
-        <Actions>
-          <input
-            placeholder="City, state, country"
-            value={place}
-            onInput={(e) => {
-              setPlace(e.currentTarget.value);
-            }}
-          />
-          <button class="s" disabled={busy} onClick={() => void savePlace()}>
-            Save place
-          </button>
-          <button class="d" disabled={busy} onClick={() => void remove()}>
-            Remove
-          </button>
-        </Actions>
-      ) : (
-        <Muted>{team.location_text ?? ""}</Muted>
-      )}
-    </Row>
+    <Dialog
+      title={`${team.program} #${team.number} ${team.name}`}
+      onClose={onClose}
+      footer={
+        <button class="p" disabled={busy} onClick={() => void save()}>
+          Save place
+        </button>
+      }
+    >
+      <TextField
+        label="City, state, country"
+        value={place}
+        onChange={setPlace}
+        onEnter={() => void save()}
+      />
+      <p class="mute">{team.lat !== null ? "On the map now." : "Not on the map yet."}</p>
+    </Dialog>
   );
 }
 
+const programTag = (team: { program: string }) => <Tag>{team.program}</Tag>;
+
+const OUR_COLUMNS: Column<Team>[] = [
+  { id: "program", header: "Program", minWidth: 90, sortBy: (t) => t.program, cell: programTag },
+  {
+    id: "number",
+    header: "Number",
+    priority: 2,
+    minWidth: 90,
+    sortBy: (t) => Number(t.number),
+    cell: (t) => `#${t.number}`,
+  },
+  { id: "name", header: "Name", sortBy: (t) => t.name, cell: (t) => <b>{t.name}</b> },
+];
+
 export function TeamsView() {
   const snapshot = snapshotSignal.value;
+  const [placing, setPlacing] = useState<HelpedTeam | null>(null);
   const { run, busy } = useAction();
   if (!snapshot) return null;
 
-  const removeOurs = async (id: number) => {
-    if (!confirm("Remove this team?")) return;
+  const removeOurs = async (team: Team) => {
+    if (!confirm(`Remove ${team.name}?`)) return;
     await run(async () => {
-      await client.deleteTeam(id);
+      await client.deleteTeam(team.id);
       await reloadData();
-    });
+    }, "Team removed");
   };
+
+  const removeHelped = async (team: HelpedTeam) => {
+    if (!confirm(`Remove ${team.name}?`)) return;
+    await run(async () => {
+      await client.deleteHelpedTeam(team.id);
+      await reloadData();
+    }, "Team removed");
+  };
+
+  const helpedColumns: Column<HelpedTeam>[] = [
+    { id: "program", header: "Program", minWidth: 90, sortBy: (t) => t.program, cell: programTag },
+    {
+      id: "number",
+      header: "Number",
+      priority: 2,
+      minWidth: 90,
+      sortBy: (t) => Number(t.number),
+      cell: (t) => `#${t.number}`,
+    },
+    { id: "name", header: "Name", sortBy: (t) => t.name, cell: (t) => <b>{t.name}</b> },
+    {
+      id: "place",
+      header: "Place",
+      priority: 3,
+      minWidth: 170,
+      sortBy: (t) => t.location_text,
+      cell: (t) => t.location_text ?? <Muted>-</Muted>,
+    },
+    {
+      id: "map",
+      header: "On the map",
+      priority: 4,
+      minWidth: 120,
+      sortBy: (t) => (t.lat !== null ? 1 : 0),
+      cell: (t) => (t.lat !== null ? "Yes" : <Muted>Not placed</Muted>),
+    },
+  ];
 
   return (
     <>
       <PageBar title="Teams" />
       <Card>
         <h2>Our teams</h2>
-        {snapshot.teams.map((team) => (
-          <Row key={team.id}>
-            <span>
-              <Tag>{team.program}</Tag> #{team.number} <b>{team.name}</b>
-            </span>
-            {isMentor.value ? (
-              <button class="d" disabled={busy} onClick={() => void removeOurs(team.id)}>
-                Remove
-              </button>
-            ) : null}
-          </Row>
-        ))}
-        {snapshot.teams.length === 0 ? <Empty>No teams yet.</Empty> : null}
+        <DataTable
+          label="Our teams"
+          rows={snapshot.teams}
+          columns={OUR_COLUMNS}
+          rowKey={(t) => t.id}
+          empty="No teams yet."
+          actions={
+            isMentor.value
+              ? [
+                  {
+                    label: (t) => `Remove ${t.name}`,
+                    icon: "trash",
+                    tone: "danger",
+                    disabled: busy,
+                    onClick: (t) => void removeOurs(t),
+                  },
+                ]
+              : []
+          }
+        />
         {isMentor.value ? <AddOurTeam /> : <Empty>Only a mentor can change this list.</Empty>}
       </Card>
       <Card>
         <h2>Teams we have helped</h2>
         <p class="mute">Add a place and the team appears on the Map.</p>
-        {snapshot.helped_teams.map((team) => (
-          <HelpedTeamRow key={team.id} team={team} />
-        ))}
-        {snapshot.helped_teams.length === 0 ? <Empty>None yet.</Empty> : null}
+        <DataTable
+          label="Teams we have helped"
+          rows={snapshot.helped_teams}
+          columns={helpedColumns}
+          rowKey={(t) => t.id}
+          empty="None yet."
+          actions={
+            isMentor.value
+              ? [
+                  {
+                    label: (t) => `Set the place for ${t.name}`,
+                    icon: "map",
+                    onClick: setPlacing,
+                  },
+                  {
+                    label: (t) => `Remove ${t.name}`,
+                    icon: "trash",
+                    tone: "danger",
+                    disabled: busy,
+                    onClick: (t) => void removeHelped(t),
+                  },
+                ]
+              : []
+          }
+        />
         {isMentor.value ? <AddHelpedTeam /> : null}
       </Card>
+      {placing ? (
+        <PlaceDialog
+          key={placing.id}
+          team={placing}
+          onClose={() => {
+            setPlacing(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }
