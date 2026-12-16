@@ -403,7 +403,7 @@ th {
   padding: 10px 16px;
   border-radius: 8px;
   display: none;
-  z-index: 50;
+  z-index: 70; /* above dialogs, so a save message is never hidden behind one */
   max-width: 90%;
 }
 #toast.show {
@@ -418,7 +418,7 @@ th {
   }
   #side {
     transform: translateX(-100%);
-    transition: transform 0.2s;
+    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1); /* the iOS sheet curve */
   }
   body.nav #side {
     transform: none;
@@ -671,4 +671,315 @@ main#login-page {
 .login-box .card button.p {
   width: 100%;
   margin-top: 6px;
+}
+
+/* Data table: sortable headers, icon actions, columns that drop out when room is short. */
+.dt {
+  overflow-x: auto;
+}
+/* Long names and usernames with no spaces must wrap instead of stretching the table. */
+.dt th,
+.dt td {
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.dt td.dt-actions,
+.dt th.dt-actions {
+  vertical-align: middle;
+}
+.th-sort {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: inherit;
+  font-weight: 600;
+}
+.th-sort:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.th-arrow {
+  font-size: 0.7em;
+  opacity: 0.7;
+}
+th[aria-sort] .th-arrow {
+  opacity: 1;
+  color: var(--accent);
+}
+.dt-actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+.dt-more {
+  font-size: 0.82rem;
+  margin-top: 3px;
+}
+.icon-btn {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-grid;
+  place-items: center;
+}
+.icon-btn:hover {
+  background: var(--bg);
+  border-color: var(--line);
+}
+.icon-btn:focus-visible {
+  outline: 2px solid var(--brand);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Dialog: fixed header and footer, scrolling body. Bottom sheet on phones, centred on desktop. */
+body.dialog-open {
+  overflow: hidden;
+}
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(8 14 28 / 60%);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.dialog {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 520px;
+  max-height: min(86vh, 720px);
+  max-height: min(86dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 35%);
+  outline: none;
+}
+.dialog-head,
+.dialog-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+.dialog-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+}
+.dialog-foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+.dialog-foot .spread {
+  margin-right: auto;
+}
+@media (max-width: 600px) {
+  .dialog-backdrop {
+    padding: 0;
+    align-items: end;
+  }
+  .dialog {
+    max-width: none;
+    max-height: 92vh;
+    max-height: 92dvh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+  }
+}
+
+/* ---------- Polish: response, motion, materials, type, accessibility ---------- */
+
+/* Response: no tap delay or grey flash, and a press shows on touch-down, not on release. */
+button,
+select,
+input,
+textarea,
+a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.12s ease-out,
+    opacity 0.12s ease-out;
+}
+button:not(:disabled):active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Type: large text tightens, numbers line up. */
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1 {
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+h2 {
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+table,
+.stat b,
+.dt {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Materials: the dialog backdrop is frosted glass that dims and softens what is behind it. */
+.dialog-backdrop {
+  -webkit-backdrop-filter: blur(6px) saturate(120%);
+  backdrop-filter: blur(6px) saturate(120%);
+  animation: fade-in 0.2s ease-out;
+}
+.dialog {
+  animation: dialog-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.dialog-head,
+.dialog-foot {
+  background: var(--card);
+}
+.dialog-foot {
+  border-radius: 0 0 14px 14px;
+}
+/* The body fades and shades at an edge only while there is more to scroll to. */
+.dialog-body {
+  background:
+    linear-gradient(var(--card) 30%, transparent) center top,
+    linear-gradient(transparent, var(--card) 70%) center bottom,
+    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 24%), transparent) center top,
+    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 24%), transparent) center bottom;
+  background-repeat: no-repeat;
+  background-size:
+    100% 28px,
+    100% 28px,
+    100% 10px,
+    100% 10px;
+  background-attachment: local, local, scroll, scroll;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+#toast.show {
+  animation: toast-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (max-width: 600px) {
+  .dialog {
+    animation: sheet-in 0.36s cubic-bezier(0.32, 0.72, 0, 1); /* slides up from the bottom edge */
+  }
+  .dialog-foot {
+    border-radius: 0;
+  }
+}
+
+/* Accessibility: gentler motion, frostier or no glass, stronger edges. */
+@media (prefers-reduced-motion: reduce) {
+  button,
+  #side {
+    transition: none;
+  }
+  button:not(:disabled):active {
+    transform: none;
+    opacity: 0.8;
+  }
+  .dialog,
+  .dialog-backdrop,
+  #toast.show {
+    animation: fade-in 0.15s ease-out;
+  }
+  #toast.show {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .dialog-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgb(8 14 28 / 85%);
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --line: #7a86a6;
+  }
+  .dialog,
+  .card,
+  .stat {
+    border-width: 2px;
+  }
+}
+
+.icon-btn.danger {
+  color: var(--accent);
+}
+.icon-btn:disabled {
+  opacity: 0.4;
 }
